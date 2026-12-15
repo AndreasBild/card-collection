@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.SpringApplicationShutdownHandlers
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import org.springframework.core.env.MapPropertySource
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -72,6 +74,7 @@ class MysqlShutdownHookConfigTest {
             scriptPath = missingScript.absolutePath,
             timeoutSeconds = 5,
             shutdownHandlers = RecordingShutdownHandlers(),
+            outputConsumer = {},
             errorConsumer = { stderrMessages.add(it) }
         )
 
@@ -128,6 +131,7 @@ class MysqlShutdownHookConfigTest {
             scriptPath = slowScript.absolutePath,
             timeoutSeconds = 1,
             shutdownHandlers = RecordingShutdownHandlers(),
+            outputConsumer = {},
             errorConsumer = { stderrMessages.add(it) }
         )
 
@@ -143,12 +147,14 @@ class MysqlShutdownHookConfigTest {
             .withUserConfiguration(MysqlShutdownHookConfig::class.java)
 
         contextRunner.run { context ->
+            assertThat(context).hasNotFailed()
             assertThat(context).doesNotHaveBean(MysqlShutdownHookConfig::class.java)
         }
 
         contextRunner
             .withPropertyValues("mysql.shutdown-on-exit.enabled=false")
             .run { context ->
+                assertThat(context).hasNotFailed()
                 assertThat(context).doesNotHaveBean(MysqlShutdownHookConfig::class.java)
             }
 
@@ -159,10 +165,34 @@ class MysqlShutdownHookConfigTest {
                 "mysql.shutdown-on-exit.script-path=$dummyScript"
             )
             .run { context ->
+                assertThat(context).hasNotFailed()
                 assertThat(context).hasSingleBean(MysqlShutdownHookConfig::class.java)
                 val config = context.getBean(MysqlShutdownHookConfig::class.java)
                 // Always unregister so JVM shutdown of the test suite never runs a live handler.
                 config.unregisterShutdownHandler()
             }
+
+        val fullConfigContext = AnnotationConfigApplicationContext()
+        try {
+            fullConfigContext.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "testProps",
+                    mapOf(
+                        "mysql.shutdown-on-exit.enabled" to "true",
+                        "mysql.shutdown-on-exit.script-path" to dummyScript
+                    )
+                )
+            )
+            fullConfigContext.register(MysqlShutdownHookConfig::class.java)
+            fullConfigContext.refresh()
+
+            val config = fullConfigContext.getBean(MysqlShutdownHookConfig::class.java)
+            assertThat(config).isNotNull()
+        } finally {
+            fullConfigContext.getBeanProvider(MysqlShutdownHookConfig::class.java).ifAvailable {
+                it.unregisterShutdownHandler()
+            }
+            fullConfigContext.close()
+        }
     }
 }
