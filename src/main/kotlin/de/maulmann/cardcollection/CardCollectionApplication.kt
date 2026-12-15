@@ -6,14 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling
 
 @SpringBootApplication
 @EnableScheduling
-class CardCollectionApplication {
-    companion object {
-        @JvmStatic
-        fun main(args: Array<String>) {
-            runApplication<CardCollectionApplication>(*args)
-        }
-    }
-}
+class CardCollectionApplication
 
 fun main(args: Array<String>) {
     runApplication<CardCollectionApplication>(*args)
