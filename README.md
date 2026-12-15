@@ -38,7 +38,7 @@ The application automatically executes all versioned migrations (`src/main/resou
 ```
 Access the application web UI at `http://localhost:8080/cards`.
 
-> **IntelliJ IDEA Tip:** `CardCollectionApplication` and `Sync Database Dump` automatically verify whether MySQL is listening on port `3306` (via `scripts/ensure-mysql-running.sh`) and start it on demand before launch. `All Tests` runs fast and isolated against in-memory H2, and `Maven Verify` mirrors the GitHub Actions CI gate (`clean verify`).
+> **IntelliJ IDEA Tip:** `CardCollectionApplication` and `Sync Database Dump` automatically verify whether MySQL is listening on port `3306` (via `scripts/ensure-mysql-running.sh`) and start it on demand before launch. Stopping `CardCollectionApplication` in IntelliJ IDEA also sets `MYSQL_SHUTDOWN_ON_EXIT=true`, shutting down local MySQL gracefully via `scripts/stop-mysql.sh` once the Spring context has closed cleanly (also available standalone as **Stop MySQL**). `All Tests` runs fast and isolated against in-memory H2, and `Maven Verify` mirrors the GitHub Actions CI gate (`clean verify`).
 
 ---
 

@@ -5,6 +5,9 @@
     <option name="SHORTEN_COMMAND_LINE" value="ARGS_FILE" />
     <option name="VM_PARAMETERS" value="-Xms512m -Xmx1536m" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <envs>
+      <env name="MYSQL_SHUTDOWN_ON_EXIT" value="true" />
+    </envs>
     <method v="2">
       <option name="RunConfigurationTask" enabled="true" run_configuration_name="Ensure MySQL Running" run_configuration_type="ShConfigurationType" />
       <option name="Make" enabled="true" />
