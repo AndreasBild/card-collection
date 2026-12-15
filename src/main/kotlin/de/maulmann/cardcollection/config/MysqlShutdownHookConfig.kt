@@ -17,14 +17,14 @@ import java.util.concurrent.TimeUnit
  *
  * Opt-in via `mysql.shutdown-on-exit.enabled=true` (enabled in IntelliJ IDEA's run config only).
  */
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "mysql.shutdown-on-exit", name = ["enabled"], havingValue = "true")
 class MysqlShutdownHookConfig internal constructor(
     private val scriptPath: String,
     private val timeoutSeconds: Long,
     private val shutdownHandlers: SpringApplicationShutdownHandlers,
-    private val outputConsumer: (String) -> Unit = ::println,
-    private val errorConsumer: (String) -> Unit = { System.err.println(it) }
+    private val outputConsumer: (String) -> Unit,
+    private val errorConsumer: (String) -> Unit
 ) {
 
     @Autowired
@@ -36,7 +36,9 @@ class MysqlShutdownHookConfig internal constructor(
     ) : this(
         scriptPath = scriptPath,
         timeoutSeconds = timeoutSeconds,
-        shutdownHandlers = SpringApplication.getShutdownHandlers()
+        shutdownHandlers = SpringApplication.getShutdownHandlers(),
+        outputConsumer = ::println,
+        errorConsumer = { System.err.println(it) }
     )
 
     private val logger = LoggerFactory.getLogger(MysqlShutdownHookConfig::class.java)
