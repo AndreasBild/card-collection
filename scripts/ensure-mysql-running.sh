@@ -1,41 +1,54 @@
-#!/bin/zsh
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Fast check: If MySQL is already listening on port 3306, exit immediately with zero delay.
-if nc -z 127.0.0.1 3306 2>/dev/null; then
-  echo "✔ MySQL is already running on port 3306."
+# Prepend standard macOS Homebrew / MySQL binary locations for non-login GUI shells (e.g. IntelliJ IDEA).
+export PATH="/opt/homebrew/bin:/opt/homebrew/opt/mysql/bin:/usr/local/bin:/usr/local/opt/mysql/bin:${PATH:-/usr/bin:/bin:/usr/sbin:/sbin}"
+
+MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
+MYSQL_PORT="${MYSQL_PORT:-3306}"
+MYSQL_START_TIMEOUT="${MYSQL_START_TIMEOUT:-20}"
+
+is_mysql_listening() {
+  if command -v nc >/dev/null 2>&1; then
+    nc -z "$MYSQL_HOST" "$MYSQL_PORT" >/dev/null 2>&1
+    return $?
+  fi
+  (exec 3<>"/dev/tcp/${MYSQL_HOST}/${MYSQL_PORT}") >/dev/null 2>&1
+}
+
+# Fast check: If MySQL is already listening, exit immediately with zero delay.
+if is_mysql_listening; then
+  echo "✔ MySQL is already running on ${MYSQL_HOST}:${MYSQL_PORT}."
   exit 0
 fi
 
-echo "⚡ MySQL is not running on port 3306. Attempting to start MySQL..."
+echo "⚡ MySQL is not running on ${MYSQL_HOST}:${MYSQL_PORT}. Attempting to start MySQL..."
 
-# Attempt starting through brew services first, then fall back to mysql.server
-if command -v brew >/dev/null 2>&1; then
+# Attempt starting through brew services first, then mysql.server, then docker compose.
+if command -v brew >/dev/null 2>&1 && brew list --formula mysql >/dev/null 2>&1; then
   echo "Starting MySQL via 'brew services start mysql'..."
   brew services start mysql
 elif command -v mysql.server >/dev/null 2>&1; then
   echo "Starting MySQL via 'mysql.server start'..."
   mysql.server start
-elif [ -x /opt/homebrew/bin/mysql.server ]; then
-  echo "Starting MySQL via '/opt/homebrew/bin/mysql.server start'..."
-  /opt/homebrew/bin/mysql.server start
+elif [[ -f "docker-compose.yml" ]] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  echo "Starting MySQL via 'docker compose up -d mysql'..."
+  docker compose up -d mysql
 else
-  echo "❌ Error: Could not locate 'brew' or 'mysql.server' to start MySQL."
+  echo "❌ Error: Could not start MySQL via Homebrew ('brew services'), 'mysql.server', or 'docker compose'." >&2
   exit 1
 fi
 
-# Poll until port 3306 is open and accepting TCP connections (15-second timeout)
-echo "Waiting for MySQL to accept connections on port 3306..."
-TIMEOUT=15
-COUNTER=0
-while ! nc -z 127.0.0.1 3306 2>/dev/null; do
+echo "Waiting for MySQL to accept connections on ${MYSQL_HOST}:${MYSQL_PORT}..."
+counter=0
+while ! is_mysql_listening; do
   sleep 1
-  COUNTER=$((COUNTER + 1))
-  if [ $COUNTER -ge $TIMEOUT ]; then
-    echo "❌ Error: MySQL failed to start within ${TIMEOUT} seconds."
+  counter=$((counter + 1))
+  if (( counter >= MYSQL_START_TIMEOUT )); then
+    echo "❌ Error: MySQL failed to start within ${MYSQL_START_TIMEOUT} seconds." >&2
     exit 1
   fi
 done
 
-echo "✔ MySQL is now running and accepting connections on port 3306."
+echo "✔ MySQL is now running and accepting connections on ${MYSQL_HOST}:${MYSQL_PORT}."
 exit 0

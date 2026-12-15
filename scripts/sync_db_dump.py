@@ -8,6 +8,7 @@ import argparse
 import gzip
 import os
 import re
+import shutil
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -83,6 +84,23 @@ def create_rolling_backup(dump_content: str, backup_dir: Path, max_backups: int 
             old.unlink(missing_ok=True)
             print(f"Pruned older backup: {old.name}")
 
+def resolve_mysqldump() -> str:
+    """Locate mysqldump binary across PATH and common macOS Homebrew locations."""
+    found = shutil.which("mysqldump")
+    if found:
+        return found
+    for candidate in (
+        "/opt/homebrew/bin/mysqldump",
+        "/opt/homebrew/opt/mysql/bin/mysqldump",
+        "/usr/local/bin/mysqldump",
+    ):
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    raise RuntimeError(
+        "Could not locate 'mysqldump' on PATH or in standard Homebrew directories."
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Sync MySQL database to Dump.sql with rolling backups")
     parser.add_argument("--no-backup", action="store_true", help="Skip creating rolling compressed backup")
@@ -92,7 +110,8 @@ def main():
     host, port, user, password, database = get_mysql_credentials()
     print(f"Exporting database dump from {user}@{host}:{port}/{database}...")
 
-    cmd = ["mysqldump", "-h", host, "-P", port, "-u", user]
+    mysqldump_bin = resolve_mysqldump()
+    cmd = [mysqldump_bin, "-h", host, "-P", port, "-u", user]
     if password:
         cmd.append(f"-p{password}")
     cmd.extend([
