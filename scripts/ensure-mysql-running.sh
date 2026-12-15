@@ -22,21 +22,26 @@ if is_mysql_listening; then
   exit 0
 fi
 
-echo "⚡ MySQL is not running on ${MYSQL_HOST}:${MYSQL_PORT}. Attempting to start MySQL..."
-
-# Attempt starting through brew services first, then mysql.server, then docker compose.
-if command -v brew >/dev/null 2>&1 && brew list --formula mysql >/dev/null 2>&1; then
-  echo "Starting MySQL via 'brew services start mysql'..."
-  brew services start mysql
-elif command -v mysql.server >/dev/null 2>&1; then
-  echo "Starting MySQL via 'mysql.server start'..."
-  mysql.server start
-elif [[ -f "docker-compose.yml" ]] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-  echo "Starting MySQL via 'docker compose up -d mysql'..."
-  docker compose up -d mysql
+# Avoid spawning a duplicate mysqld (which fails with ibdata1 lock error 35) if one is already alive.
+if command -v pgrep >/dev/null 2>&1 && pgrep -u "$(id -u)" -x mysqld >/dev/null 2>&1; then
+  echo "⏳ A local mysqld process is already running; waiting for ${MYSQL_HOST}:${MYSQL_PORT}..."
 else
-  echo "❌ Error: Could not start MySQL via Homebrew ('brew services'), 'mysql.server', or 'docker compose'." >&2
-  exit 1
+  echo "⚡ MySQL is not running on ${MYSQL_HOST}:${MYSQL_PORT}. Attempting to start MySQL..."
+
+  # Attempt starting through brew services first, then mysql.server, then docker compose.
+  if command -v brew >/dev/null 2>&1 && brew list --formula mysql >/dev/null 2>&1; then
+    echo "Starting MySQL via 'brew services start mysql'..."
+    brew services start mysql
+  elif command -v mysql.server >/dev/null 2>&1; then
+    echo "Starting MySQL via 'mysql.server start'..."
+    mysql.server start
+  elif [[ -f "docker-compose.yml" ]] && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    echo "Starting MySQL via 'docker compose up -d mysql'..."
+    docker compose up -d mysql
+  else
+    echo "❌ Error: Could not start MySQL via Homebrew ('brew services'), 'mysql.server', or 'docker compose'." >&2
+    exit 1
+  fi
 fi
 
 echo "Waiting for MySQL to accept connections on ${MYSQL_HOST}:${MYSQL_PORT}..."

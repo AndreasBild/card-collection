@@ -31,6 +31,51 @@ is_brew_mysql_service_active() {
   [[ -n "$status" && "$status" != "none" && "$status" != "stopped" ]]
 }
 
+stop_local_mysqld_by_pid() {
+  local raw_pids=""
+  local pid_file=""
+  for pid_file in /opt/homebrew/var/mysql/*.pid /usr/local/var/mysql/*.pid /tmp/mysql.sock.lock; do
+    if [[ -r "$pid_file" ]]; then
+      raw_pids+=$'\n'"$(awk '/^[0-9]+$/ {print $1}' "$pid_file" 2>/dev/null || true)"
+    fi
+  done
+
+  if command -v pgrep >/dev/null 2>&1; then
+    raw_pids+=$'\n'"$(pgrep -u "$(id -u)" -x mysqld 2>/dev/null || true)"
+  fi
+
+  local pids=""
+  pids="$(printf '%s\n' "$raw_pids" | awk '/^[0-9]+$/' | sort -u || true)"
+  [[ -n "$pids" ]] || return 1
+
+  local signaled=1
+  local pid=""
+  local comm=""
+  for pid in $pids; do
+    if kill -0 "$pid" 2>/dev/null; then
+      comm="$(ps -p "$pid" -o comm= 2>/dev/null || true)"
+      if printf '%s' "$comm" | grep -qi 'mysqld'; then
+        echo "Sending SIGTERM to mysqld (PID ${pid})..."
+        if kill -TERM "$pid" 2>/dev/null; then
+          signaled=0
+        fi
+      fi
+    fi
+  done
+
+  return "$signaled"
+}
+
+wait_until_stopped() {
+  local limit="$1"
+  local i=0
+  while is_mysql_listening && (( i < limit )); do
+    sleep 1
+    i=$((i + 1))
+  done
+  ! is_mysql_listening
+}
+
 # Fast check: If MySQL is already stopped, exit immediately with zero delay.
 if ! is_mysql_listening; then
   echo "✔ MySQL is already stopped on ${MYSQL_HOST}:${MYSQL_PORT}."
@@ -39,18 +84,36 @@ fi
 
 echo "⚡ MySQL is running on ${MYSQL_HOST}:${MYSQL_PORT}. Shutting down gracefully..."
 
-# Stop via whichever supervisor owns the running instance (Docker -> brew services -> mysql.server).
+# Cascade through supervisors in case brew services is active alongside an orphaned local mysqld.
+attempted=0
 if is_docker_mysql_running; then
   echo "Stopping MySQL via 'docker compose stop mysql'..."
   docker compose stop mysql
-elif is_brew_mysql_service_active; then
-  echo "Stopping MySQL via 'brew services stop mysql'..."
-  brew services stop mysql
-elif command -v mysql.server >/dev/null 2>&1; then
-  echo "Stopping MySQL via 'mysql.server stop'..."
-  mysql.server stop
+  attempted=1
 else
-  echo "❌ Error: MySQL is listening on ${MYSQL_HOST}:${MYSQL_PORT}, but could not find 'docker compose', active 'brew services', or 'mysql.server' to stop it gracefully." >&2
+  if is_brew_mysql_service_active; then
+    echo "Stopping MySQL via 'brew services stop mysql'..."
+    brew services stop mysql || true
+    attempted=1
+    wait_until_stopped 5 || true
+  fi
+
+  if is_mysql_listening && command -v mysql.server >/dev/null 2>&1; then
+    echo "Stopping MySQL via 'mysql.server stop'..."
+    mysql.server stop || true
+    attempted=1
+    wait_until_stopped 5 || true
+  fi
+
+  if is_mysql_listening; then
+    if stop_local_mysqld_by_pid; then
+      attempted=1
+    fi
+  fi
+fi
+
+if (( attempted == 0 )); then
+  echo "❌ Error: MySQL is listening on ${MYSQL_HOST}:${MYSQL_PORT}, but could not stop it via 'docker compose', 'brew services', 'mysql.server', or PID lookup." >&2
   exit 1
 fi
 
