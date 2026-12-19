@@ -65,7 +65,7 @@ object CardSpecifications {
         condition: (jakarta.persistence.criteria.Root<CardPlayer>, jakarta.persistence.criteria.CriteriaBuilder) ->
         jakarta.persistence.criteria.Predicate
     ): Specification<Card> = Specification { root, query, cb ->
-        val subquery = query!!.subquery(Long::class.java)
+        val subquery = query.subquery(Long::class.java)
         val cardPlayer = subquery.from(CardPlayer::class.java)
         subquery.select(cardPlayer.get<Card>("card").get("id"))
             .where(cb.equal(cardPlayer.get<Card>("card"), root), condition(cardPlayer, cb))
@@ -82,7 +82,7 @@ object CardSpecifications {
     }
 
     private fun fetchToOneRelations(): Specification<Card> = Specification { root, query, _ ->
-        if (query != null && Card::class.java.isAssignableFrom(query.resultType)) {
+        if (Card::class.java.isAssignableFrom(query.resultType)) {
             root.fetch<Card, Season>("season", JoinType.LEFT)
             root.fetch<Card, Variant>("variant", JoinType.LEFT)
             root.fetch<Card, CardTheme>("theme", JoinType.LEFT)
