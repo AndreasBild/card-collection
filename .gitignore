@@ -52,7 +52,6 @@ out/
 .vscode/
 
 ### AI Agents, Analysis & Scratch ###
-.junie/
 .qodana/
 *.log
 *.tmp

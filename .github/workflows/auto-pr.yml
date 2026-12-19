@@ -3,6 +3,8 @@ name: Auto Create Pull Request
 on:
   push:
     branches:
+      - 'feat/**'
+      - 'feat/*'
       - 'feature/**'
       - 'feature/*'
       - 'fix/**'
@@ -11,6 +13,10 @@ on:
       - 'chore/*'
       - 'migration/**'
       - 'migration/*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -45,6 +51,11 @@ jobs:
               --base main \
               --head "$BRANCH_NAME" \
               --title "$COMMIT_MSG" \
-              --body "Automated Pull Request for \`$BRANCH_NAME\`." \
+              --template .github/pull_request_template.md \
+              || gh pr create \
+                  --base main \
+                  --head "$BRANCH_NAME" \
+                  --title "$COMMIT_MSG" \
+                  --body "Automated Pull Request for \`$BRANCH_NAME\`." \
               || echo "PR creation handled."
           fi
