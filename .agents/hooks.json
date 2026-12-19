@@ -1,13 +1,23 @@
 {
-  "repo-governance-guard": {
+  "session-context": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./scripts/session-start.sh",
+        "timeout": 5
+      }
+    ]
+  },
+  "invariant-guard": {
     "enabled": true,
     "PreToolUse": [
       {
-        "matcher": "run_command",
+        "matcher": "read_file|edit_file|write_file|run_command",
         "hooks": [
           {
             "type": "command",
-            "command": "sh ./scripts/pre-command-guard.sh",
+            "command": "./scripts/pre-tool-guard.sh",
             "timeout": 5
           }
         ]

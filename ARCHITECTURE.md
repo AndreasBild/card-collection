@@ -344,11 +344,11 @@ This ensures maximum CPU/IO utilization while streaming the resulting ZIP archiv
   - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
   - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
 
-### 6.2 Agent Governance, Token Economics & Jules Operational Rules
-Repository workflows are governed by automated protocols ensuring token efficiency and deterministic execution:
-* **Token Economics & Context Boundaries:** Codified in [`.agents/rules/token-and-execution-efficiency.md`](file:///Users/andreasbild/IdeaProjects/card-collection/.agents/rules/token-and-execution-efficiency.md) and [`AGENTS.md`](file:///Users/andreasbild/IdeaProjects/card-collection/AGENTS.md). Large dataset dumps (`src/main/resources/sql/dump/Dump.sql` [173 KB] and downstream `cards.json` [770 KB]) are never ingested in full; agents utilize bounded line slices and targeted AST/class inspection.
-* **Dynamic Model Tier Recommendation Protocol:** Every implementation plan declares a recommended tier (**Tier 1 Fast/Medium** for routine services, tests, DTO mappings; **Tier 2 Deep Reasoning/Pro** for complex multi-join queries, virtual thread concurrency, and 3NF schema refactoring).
-* **Jules Operational Directives:** [`.jules/instructions.md`](file:///Users/andreasbild/IdeaProjects/card-collection/.jules/instructions.md) enforces JDK 26 immutability, scoped PR diff inspection, and test isolation.
+### 6.2 Agent Governance, Token Economics & Lifecycle Guards
+Repository workflows are governed by deterministic Antigravity controls keeping token usage lean and protecting invariants:
+* **Lean Governance Kernel:** [`AGENTS.md`](AGENTS.md) holds universal invariants (`<= 35` lines), while [`.agents/rules/export-and-schema-invariants.md`](.agents/rules/export-and-schema-invariants.md) auto-activates via `trigger: glob` only on `CardJsonDto`, export, slug, change-detector, and Flyway migration files.
+* **Deterministic Lifecycle Hooks:** `.agents/hooks.json` wires `SessionStart` (`session-start.sh`, live branch/dirty-file injection) and `PreToolUse` (`pre-tool-guard.sh`, enforcing `main` edit/commit blocks, secret read/write/staging blocks, `git add .` blocks, and bounded reads on `src/main/resources/sql/dump/Dump.sql` [173 KB], `cards.json` [770 KB], and `backups/`).
+* **Execution Strategy:** Use Antigravity **Orchestrator** (plan/execute split across Gemini 4 Neon/Carbon & Hydrogen) for multi-step features, and offload full `./mvnw clean verify` runs to `invoke_subagent`.
 
 ### 6.3 Dual-Loop Execution Strategy & Developer Shortcuts
 Iteration is separated into two distinct loops:

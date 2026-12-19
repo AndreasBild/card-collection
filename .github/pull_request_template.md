@@ -14,7 +14,7 @@
 ---
 
 ## 🔒 Branch & Safety Check
-- [ ] **Branch Target**: Base is `main` (Protected Branch) and changes originate from a dedicated branch (`feature/...`, `fix/...`, `chore/...`). Direct push to `main` is forbidden.
+- [ ] **Branch Target**: Base is `main` (Protected Branch) and changes originate from a dedicated branch (`feat/...`, `feature/...`, `fix/...`, `chore/...`, `migration/...`). Direct push to `main` is forbidden.
 - [ ] **No Secret Leaks**: No credentials, secrets, or local environment files are committed.
 
 ---
