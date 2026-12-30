@@ -18,6 +18,7 @@ class ReferenceDataServiceTest {
     private lateinit var teamRepository: TeamRepository
     private lateinit var seasonRepository: SeasonRepository
     private lateinit var cardManufacturerRepository: CardManufacturerRepository
+    private lateinit var collectionBucketRepository: CollectionBucketRepository
     private lateinit var referenceDataService: ReferenceDataService
 
     @BeforeEach
@@ -30,6 +31,7 @@ class ReferenceDataServiceTest {
         teamRepository = mock<TeamRepository>()
         seasonRepository = mock<SeasonRepository>()
         cardManufacturerRepository = mock<CardManufacturerRepository>()
+        collectionBucketRepository = mock<CollectionBucketRepository>()
 
         referenceDataService = ReferenceDataService(
             cardRepository,
@@ -39,7 +41,8 @@ class ReferenceDataServiceTest {
             variantRepository,
             teamRepository,
             seasonRepository,
-            cardManufacturerRepository
+            cardManufacturerRepository,
+            collectionBucketRepository
         )
     }
 

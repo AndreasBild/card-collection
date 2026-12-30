@@ -4,6 +4,7 @@ import de.maulmann.cardcollection.dto.CardFilter
 import de.maulmann.cardcollection.model.CardBrand
 import de.maulmann.cardcollection.model.CardManufacturer
 import de.maulmann.cardcollection.model.CardTheme
+import de.maulmann.cardcollection.model.CollectionBucket
 import de.maulmann.cardcollection.model.Player
 import de.maulmann.cardcollection.model.Season
 import de.maulmann.cardcollection.model.Sport
@@ -23,7 +24,8 @@ data class FilterLookups(
     val players: List<Player>,
     val teams: List<Team>,
     val seasons: List<Season>,
-    val variants: List<Variant>
+    val variants: List<Variant>,
+    val collections: List<CollectionBucket> = emptyList()
 )
 
 /** One removable chip per active filter; each chip links to the same list without that filter. */
@@ -42,6 +44,17 @@ object ActiveFilterChips {
             filter.toQueryParams().forEach { (name, value) -> if (name != paramKey) builder.queryParam(name, value) }
 
             return builder.build().toUriString()
+        }
+
+        filter.collection?.trim()?.takeIf {
+            it.isNotEmpty() && !it.equals(CollectionBucket.CODE_JUWAN_HOWARD, ignoreCase = true)
+        }?.let { code ->
+            val label = if (code.equals("ALL", ignoreCase = true)) {
+                "All Collections"
+            } else {
+                lookups.collections.find { it.code.equals(code, ignoreCase = true) }?.displayName ?: code
+            }
+            chips.add(ActiveFilterChip("Collection", label, urlWithout("collection")))
         }
 
         filter.manufacturerId?.let { id ->

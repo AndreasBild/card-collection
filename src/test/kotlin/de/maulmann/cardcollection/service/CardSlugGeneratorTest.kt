@@ -58,4 +58,71 @@ class CardSlugGeneratorTest {
     fun `toSlug transliterates diacritics and collapses separators`() {
         assertThat(CardSlugGenerator.toSlug("  Dončić -- Ünïcode / Test  ")).isEqualTo("doncic-unicode-test")
     }
+
+    @Test
+    fun `multi-player collections include player name, normalize Base Set to base, and omit variant`() {
+        val sportBball = Sport(id = 1L, name = "Basketball")
+        val sportBsb = Sport(id = 2L, name = "Baseball")
+
+        val griffeyCard = Card(
+            id = 100L,
+            season = Season(id = 1L, name = "2001"),
+            number = "100",
+            serialNumber = 0,
+            rookieCard = false,
+            gameUsedMaterial = false,
+            autograph = true,
+            manufacturer = CardManufacturer(id = 1L, name = "Upper Deck"),
+            brand = CardBrand(id = 1L, name = "SP"),
+            variant = Variant(id = 1L, name = "Buy Back Autograph"),
+            theme = CardTheme(id = 1L, name = "Base Set"),
+            collection = CollectionBucket(id = 3L, code = CollectionBucket.CODE_BASEBALL, displayName = "Baseball", exportFilename = "baseball.json")
+        ).also {
+            val player = Player(id = 1L, name = "Ken", surname = "Griffey Jr.", sport = sportBsb)
+            it.cardPlayers.add(CardPlayer(CardPlayerId(it.id, player.id), it, player, Team(id = 1L, name = "Seattle Mariners")))
+        }
+
+        val flawlessUnnumbered = Card(
+            id = 101L,
+            season = Season(id = 2L, name = "2008"),
+            number = "FLAW-KB",
+            serialNumber = 0,
+            rookieCard = false,
+            gameUsedMaterial = false,
+            autograph = true,
+            manufacturer = CardManufacturer(id = 1L, name = "Upper Deck"),
+            brand = CardBrand(id = 2L, name = "Exquisite"),
+            variant = Variant(id = 2L, name = "Autograph"),
+            theme = CardTheme(id = 2L, name = "Flawless"),
+            collection = CollectionBucket(id = 4L, code = CollectionBucket.CODE_FLAWLESS, displayName = "Exquisite Flawless", exportFilename = "flawless.json")
+        ).also {
+            val player = Player(id = 2L, name = "Kobe", surname = "Bryant", sport = sportBball)
+            it.cardPlayers.add(CardPlayer(CardPlayerId(it.id, player.id), it, player, Team(id = 2L, name = "Los Angeles Lakers")))
+        }
+
+        val paniniCard = Card(
+            id = 102L,
+            season = Season(id = 3L, name = "2012-13"),
+            number = "23",
+            serialNumber = 1,
+            rookieCard = false,
+            gameUsedMaterial = true,
+            autograph = true,
+            manufacturer = CardManufacturer(id = 2L, name = "Panini"),
+            brand = CardBrand(id = 3L, name = "Panini Flawless"),
+            variant = Variant(id = 3L, name = "Ruby"),
+            theme = CardTheme(id = 3L, name = "Greats Patches Autographs"),
+            collection = CollectionBucket(id = 5L, code = CollectionBucket.CODE_PANINI, displayName = "Panini Flawless", exportFilename = "panini.json")
+        ).also {
+            val player = Player(id = 3L, name = "James", surname = "Worthy", sport = sportBball)
+            it.cardPlayers.add(CardPlayer(CardPlayerId(it.id, player.id), it, player, Team(id = 2L, name = "Los Angeles Lakers")))
+        }
+
+        assertThat(CardSlugGenerator.generateUnique(griffeyCard, mutableSetOf()))
+            .isEqualTo("2001-sp-base-ken-griffey-jr-100")
+        assertThat(CardSlugGenerator.generateUnique(flawlessUnnumbered, mutableSetOf()))
+            .isEqualTo("2008-exquisite-flawless-kobe-bryant-flaw-kb")
+        assertThat(CardSlugGenerator.generateUnique(paniniCard, mutableSetOf()))
+            .isEqualTo("2012-13-panini-flawless-greats-patches-autographs-james-worthy-23-sn1")
+    }
 }

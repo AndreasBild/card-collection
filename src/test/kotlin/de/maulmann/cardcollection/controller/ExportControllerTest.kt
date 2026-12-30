@@ -43,8 +43,18 @@ class ExportControllerTest {
     @Test
     fun `test syncJsonToStaticSite invokes CardExportService and returns response`() {
         val dummyFile = java.io.File("content/json/cards.json")
-        `when`(cardExportService.exportAllCardsToJsonDtos()).thenReturn(emptyList())
-        `when`(cardExportService.syncCardsJsonToStaticSite(emptyList())).thenReturn(dummyFile)
+        `when`(cardExportService.syncAllCollectionsToStaticSite()).thenReturn(
+            listOf(
+                de.maulmann.cardcollection.service.BucketExportResult(
+                    code = "JUWAN_HOWARD",
+                    displayName = "Juwan Howard Collection",
+                    filename = "cards.json",
+                    file = dummyFile,
+                    cardCount = 0,
+                    fileSizeBytes = 2L
+                )
+            )
+        )
 
         val response = exportController.syncJsonToStaticSite()
 
@@ -52,6 +62,19 @@ class ExportControllerTest {
         assertEquals("success", response.body?.status)
         assertEquals(dummyFile.absolutePath, response.body?.syncedFile)
         assertEquals(0, response.body?.cardCount)
+        assertEquals(1, response.body?.files?.size)
+    }
+
+    @Test
+    fun `test exportJson with collection parameter resolves filename and delegates`() {
+        val response = MockHttpServletResponse()
+        `when`(cardExportService.resolveExportFilename("FLAWLESS")).thenReturn("flawless.json")
+
+        exportController.exportJson(response, "FLAWLESS")
+
+        assertEquals("application/json;charset=UTF-8", response.contentType)
+        assertEquals("attachment; filename=\"flawless.json\"", response.getHeader("Content-Disposition"))
+        verify(cardExportService).writeCollectionCardsJson(response.outputStream, "FLAWLESS")
     }
 
     @Test

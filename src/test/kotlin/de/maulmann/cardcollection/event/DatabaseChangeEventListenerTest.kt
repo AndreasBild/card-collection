@@ -1,5 +1,6 @@
 package de.maulmann.cardcollection.event
 
+import de.maulmann.cardcollection.service.BucketExportResult
 import de.maulmann.cardcollection.service.CardExportService
 import de.maulmann.cardcollection.service.DatabaseDumpService
 import org.junit.jupiter.api.AfterEach
@@ -41,7 +42,9 @@ class DatabaseChangeEventListenerTest {
         whenever(cacheManager.cacheNames).thenReturn(listOf("sports", "seasons"))
         whenever(cacheManager.getCache("sports")).thenReturn(mockCache1)
         whenever(cacheManager.getCache("seasons")).thenReturn(mockCache2)
-        whenever(cardExportService.syncCardsJsonToStaticSite()).thenReturn(File("cards.json"))
+        whenever(cardExportService.syncAllCollectionsToStaticSite()).thenReturn(
+            listOf(BucketExportResult("JUWAN_HOWARD", "Juwan Howard Collection", "cards.json", File("cards.json"), 1, 2L))
+        )
         whenever(databaseDumpService.dumpAndBackup()).thenReturn(File("Dump.sql"))
 
         listener.onDatabaseChanged(event)
@@ -49,31 +52,31 @@ class DatabaseChangeEventListenerTest {
         // Eviction is synchronous, sync and dump run in the background.
         verify(mockCache1).clear()
         verify(mockCache2).clear()
-        verify(cardExportService, timeout(2000)).syncCardsJsonToStaticSite()
+        verify(cardExportService, timeout(2000)).syncAllCollectionsToStaticSite()
         verify(databaseDumpService, timeout(2000)).dumpAndBackup()
     }
 
     @Test
     fun `onDatabaseChanged should handle sync failure gracefully and still dump`() {
         whenever(cacheManager.cacheNames).thenReturn(emptyList())
-        whenever(cardExportService.syncCardsJsonToStaticSite()).thenThrow(RuntimeException("Disk write error"))
+        whenever(cardExportService.syncAllCollectionsToStaticSite()).thenThrow(RuntimeException("Disk write error"))
         whenever(databaseDumpService.dumpAndBackup()).thenReturn(File("Dump.sql"))
 
         listener.onDatabaseChanged(event)
 
-        verify(cardExportService, timeout(2000)).syncCardsJsonToStaticSite()
+        verify(cardExportService, timeout(2000)).syncAllCollectionsToStaticSite()
         verify(databaseDumpService, timeout(2000)).dumpAndBackup()
     }
 
     @Test
     fun `onDatabaseChanged should handle dump failure gracefully without crashing`() {
         whenever(cacheManager.cacheNames).thenReturn(emptyList())
-        whenever(cardExportService.syncCardsJsonToStaticSite()).thenReturn(File("cards.json"))
+        whenever(cardExportService.syncAllCollectionsToStaticSite()).thenReturn(emptyList())
         whenever(databaseDumpService.dumpAndBackup()).thenThrow(RuntimeException("mysqldump failed"))
 
         listener.onDatabaseChanged(event)
 
-        verify(cardExportService, timeout(2000)).syncCardsJsonToStaticSite()
+        verify(cardExportService, timeout(2000)).syncAllCollectionsToStaticSite()
         verify(databaseDumpService, timeout(2000)).dumpAndBackup()
     }
 
@@ -82,7 +85,7 @@ class DatabaseChangeEventListenerTest {
         val cache: Cache = mock()
         whenever(cacheManager.cacheNames).thenReturn(listOf("sports"))
         whenever(cacheManager.getCache("sports")).thenReturn(cache)
-        whenever(cardExportService.syncCardsJsonToStaticSite()).thenReturn(File("cards.json"))
+        whenever(cardExportService.syncAllCollectionsToStaticSite()).thenReturn(emptyList())
 
         val dumpStarted = CountDownLatch(1)
         val releaseDump = CountDownLatch(1)
@@ -106,12 +109,12 @@ class DatabaseChangeEventListenerTest {
         val syncCalls = AtomicInteger()
         val firstSyncStarted = CountDownLatch(1)
         val releaseFirstSync = CountDownLatch(1)
-        whenever(cardExportService.syncCardsJsonToStaticSite()).thenAnswer {
+        whenever(cardExportService.syncAllCollectionsToStaticSite()).thenAnswer {
             if (syncCalls.incrementAndGet() == 1) {
                 firstSyncStarted.countDown()
                 releaseFirstSync.await(5, TimeUnit.SECONDS)
             }
-            File("cards.json")
+            emptyList<BucketExportResult>()
         }
         whenever(databaseDumpService.dumpAndBackup()).thenReturn(null)
 
@@ -123,7 +126,7 @@ class DatabaseChangeEventListenerTest {
         listener.onDatabaseChanged(event)
         releaseFirstSync.countDown()
 
-        verify(cardExportService, timeout(3000).times(2)).syncCardsJsonToStaticSite()
+        verify(cardExportService, timeout(3000).times(2)).syncAllCollectionsToStaticSite()
         Thread.sleep(300)
         assertEquals(2, syncCalls.get(), "one initial run plus a single coalesced follow-up")
     }

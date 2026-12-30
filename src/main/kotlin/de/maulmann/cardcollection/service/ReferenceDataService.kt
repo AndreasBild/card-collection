@@ -17,8 +17,14 @@ class ReferenceDataService(
     private val variantRepository: VariantRepository,
     private val teamRepository: TeamRepository,
     private val seasonRepository: SeasonRepository,
-    private val cardManufacturerRepository: CardManufacturerRepository
+    private val cardManufacturerRepository: CardManufacturerRepository,
+    private val collectionBucketRepository: CollectionBucketRepository
 ) {
+
+    @Cacheable("collections")
+    fun getAllCollections(): List<CollectionBucket> {
+        return collectionBucketRepository.findAllByOrderBySortOrderAscIdAsc()
+    }
 
     @Cacheable("brands")
     fun getAllBrands(manufacturerId: Long? = null): List<CardBrand> {

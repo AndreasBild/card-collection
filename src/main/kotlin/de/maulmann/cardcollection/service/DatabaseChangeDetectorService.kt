@@ -34,9 +34,9 @@ class DatabaseChangeDetectorService(
             logger.info("Initialized DatabaseChangeDetector with signature: {}", initialSignature)
 
             if (syncOnStartup) {
-                val syncedFile = cardExportService.syncCardsJsonToStaticSite()
+                val results = cardExportService.syncAllCollectionsToStaticSite()
                 lastSyncTimestamp.set(Instant.now())
-                logger.info("Initial sync on startup completed to {}", syncedFile.absolutePath)
+                logger.info("Initial sync on startup completed ({} files, {} total cards)", results.size, results.sumOf { it.cardCount })
             }
         } catch (e: Exception) {
             logger.warn("Initialization of DatabaseChangeDetector signature deferred: {}", e.message)
@@ -86,8 +86,9 @@ class DatabaseChangeDetectorService(
             "card" to listOf(
                 "id", "print_run", "pack_odds", "serial_number", "number", "theme_id", "season_id", "variant_id",
                 "rookie_card + 0", "game_used_material + 0", "autograph + 0", "grading_id", "grading_cert_number",
-                "manufacturer_id", "brand_id"
+                "manufacturer_id", "brand_id", "collection_id"
             ),
+            "collection_bucket" to listOf("id", "code", "display_name", "export_filename", "is_wantlist + 0", "sort_order"),
             "card_player" to listOf("card_id", "player_id", "team_id"),
             "player" to listOf("id", "name", "surname", "sport_id"),
             "grading" to listOf("id", "grade", "grading_company"),

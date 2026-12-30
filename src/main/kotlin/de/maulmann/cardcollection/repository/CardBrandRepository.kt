@@ -5,4 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository
 
 interface CardBrandRepository : JpaRepository<CardBrand, Long> {
     fun findAllByOrderByNameAsc(): List<CardBrand>
+    fun findByNameIgnoreCase(name: String): CardBrand?
 }

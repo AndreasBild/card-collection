@@ -16,6 +16,11 @@ object CardSpecifications {
 
     fun fromFilter(filter: CardFilter): Specification<Card> {
         val specifications = buildList {
+            filter.collection?.trim()?.takeIf { it.isNotEmpty() && !it.equals("ALL", ignoreCase = true) }?.let { code ->
+                add(Specification<Card> { root, _, cb ->
+                    cb.equal(root.get<CollectionBucket>("collection").get<String>("code"), code.uppercase())
+                })
+            }
             filter.manufacturerId?.let { add(toOneIdEquals<CardManufacturer>("manufacturer", it)) }
             filter.brandId?.let { add(toOneIdEquals<CardBrand>("brand", it)) }
             filter.themeId?.let { add(toOneIdEquals<CardTheme>("theme", it)) }
@@ -83,6 +88,7 @@ object CardSpecifications {
 
     private fun fetchToOneRelations(): Specification<Card> = Specification { root, query, _ ->
         if (Card::class.java.isAssignableFrom(query.resultType)) {
+            root.fetch<Card, CollectionBucket>("collection", JoinType.LEFT)
             root.fetch<Card, Season>("season", JoinType.LEFT)
             root.fetch<Card, Variant>("variant", JoinType.LEFT)
             root.fetch<Card, CardTheme>("theme", JoinType.LEFT)

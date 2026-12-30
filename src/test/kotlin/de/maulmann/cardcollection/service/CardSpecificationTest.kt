@@ -27,9 +27,13 @@ class CardSpecificationTest {
     private lateinit var lebron: Player
     private lateinit var football: Sport
     private lateinit var season: Season
+    private lateinit var juwanBucket: CollectionBucket
 
     @BeforeEach
     fun setUp() {
+        juwanBucket = entityManager.persist(
+            CollectionBucket(code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
         val basketball = entityManager.persist(Sport(name = "Basketball"))
         football = entityManager.persist(Sport(name = "Football"))
         heat = entityManager.persist(Team(name = "Miami Heat"))
@@ -69,7 +73,8 @@ class CardSpecificationTest {
                 manufacturer = entityManager.persist(CardManufacturer(name = "Maker $number")),
                 brand = entityManager.persist(CardBrand(name = "Brand $number")),
                 variant = entityManager.persist(Variant(name = "Variant $number")),
-                theme = entityManager.persist(CardTheme(name = "Theme $number"))
+                theme = entityManager.persist(CardTheme(name = "Theme $number")),
+                collection = juwanBucket
             )
         )
     }

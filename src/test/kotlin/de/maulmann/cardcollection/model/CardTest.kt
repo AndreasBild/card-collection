@@ -45,6 +45,10 @@ class CardTest {
         val grading = Grading(grade = 9.5f, gradingCompany = GradingCompany.PSA)
         entityManager.persist(grading)
 
+        val bucket = entityManager.persist(
+            CollectionBucket(code = "JUWAN_HOWARD", displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
+
         val card = Card(
             grading = grading,
             printRun = 100,
@@ -57,7 +61,8 @@ class CardTest {
             manufacturer = manufacturer,
             brand = brand,
             variant = variant,
-            theme = theme
+            theme = theme,
+            collection = bucket
         )
         cardRepository.save(card)
 
@@ -91,6 +96,10 @@ class CardTest {
         val variant = Variant(name = "Test Variant 2")
         entityManager.persist(variant)
 
+        val bucket = entityManager.persist(
+            CollectionBucket(code = "JUWAN_HOWARD", displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
+
         val card = Card(
             printRun = null,
             serialNumber = 0,
@@ -102,7 +111,8 @@ class CardTest {
             manufacturer = manufacturer,
             brand = brand,
             variant = variant,
-            theme = theme
+            theme = theme,
+            collection = bucket
         )
         cardRepository.save(card)
         entityManager.flush()
@@ -127,6 +137,10 @@ class CardTest {
         val variant = Variant(name = "Refractor")
         entityManager.persist(variant)
 
+        val bucket = entityManager.persist(
+            CollectionBucket(code = "JUWAN_HOWARD", displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
+
         val card = Card(
             printRun = null,
             packOdds = "1:12",
@@ -139,7 +153,8 @@ class CardTest {
             manufacturer = manufacturer,
             brand = brand,
             variant = variant,
-            theme = theme
+            theme = theme,
+            collection = bucket
         )
         cardRepository.save(card)
         entityManager.flush()
