@@ -4,12 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import de.maulmann.cardcollection.dto.CardJsonDto
 import de.maulmann.cardcollection.model.*
 import de.maulmann.cardcollection.repository.CardRepository
+import de.maulmann.cardcollection.repository.CollectionBucketRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mock
 import org.mockito.Mockito.`when`
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.junit.jupiter.MockitoExtension
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -24,11 +27,14 @@ class CardExportServiceTest {
     @Mock
     private lateinit var cardRepository: CardRepository
 
+    @Mock
+    private lateinit var collectionBucketRepository: CollectionBucketRepository
+
     private lateinit var cardExportService: CardExportService
 
     @BeforeEach
     fun setUp() {
-        cardExportService = CardExportService(cardRepository)
+        cardExportService = CardExportService(cardRepository, collectionBucketRepository)
     }
 
     @Test
@@ -404,6 +410,50 @@ class CardExportServiceTest {
         val csvString = baos.toString("UTF-8")
         assertTrue(csvString.startsWith("ID,Player,Season,Team,Company,Brand,Theme,Variant,Card Number,Serial Number,Print Run,Ratio,Grading Company,Grade,Grading Cert Number,Autograph,Patch,Rookie,Collection"))
         assertTrue(csvString.contains("1994-95-collectors-choice-278,Juwan Howard,1994-95,,Upper Deck,Collectors Choice,Base Set,Base,278,,,,,,,No,No,Yes,Juwan Howard"))
+    }
+
+    @Test
+    fun `test syncAllCollectionsToStaticSite fetches all cards in a single query`(@TempDir tempDir: File) {
+        val juwan = CollectionBucket(id = 1L, code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        val wantlist = CollectionBucket(id = 2L, code = CollectionBucket.CODE_WANTLIST, displayName = "Wantlist", exportFilename = "wantlist.json", isWantlist = true, sortOrder = 20)
+        val card1 = Card(
+            id = 1L,
+            season = Season(id = 1L, name = "1994-95"),
+            manufacturer = CardManufacturer(id = 1L, name = "Upper Deck"),
+            brand = CardBrand(id = 1L, name = "Collectors Choice"),
+            theme = CardTheme(id = 1L, name = "Base Set"),
+            variant = Variant(id = 1L, name = "Base"),
+            number = "278",
+            serialNumber = 0,
+            rookieCard = true,
+            gameUsedMaterial = false,
+            autograph = false,
+            collection = juwan
+        )
+        val card2 = Card(
+            id = 2L,
+            season = Season(id = 2L, name = "1999-00"),
+            manufacturer = CardManufacturer(id = 1L, name = "Upper Deck"),
+            brand = CardBrand(id = 2L, name = "SPx"),
+            theme = CardTheme(id = 1L, name = "Base Set"),
+            variant = Variant(id = 2L, name = "Spectrum"),
+            number = "88",
+            serialNumber = 1,
+            rookieCard = false,
+            gameUsedMaterial = false,
+            autograph = false,
+            collection = wantlist
+        )
+
+        `when`(collectionBucketRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(listOf(juwan, wantlist))
+        `when`(cardRepository.findAllWithDetails()).thenReturn(listOf(card1, card2))
+
+        val results = cardExportService.syncAllCollectionsToStaticSite(tempDir)
+
+        verify(cardRepository, times(1)).findAllWithDetails()
+        assertEquals(2, results.size)
+        assertEquals(1, results[0].cardCount)
+        assertEquals(1, results[1].cardCount)
     }
 }
 

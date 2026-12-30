@@ -73,4 +73,12 @@ class CardListJsonLdTest {
         assertThat(json["about"]["name"].asText()).isEqualTo("Larry Bird")
         assertThat(json["mainEntity"]["itemListElement"]).isEmpty()
     }
+
+    @Test
+    fun `uses custom collection name when provided`() {
+        val json = ObjectMapper().readTree(CardListJsonLd.build(emptyList(), 6, "Baseball Collection"))
+
+        assertThat(json["name"].asText()).isEqualTo("Baseball Collection")
+        assertThat(json["description"].asText()).isEqualTo("Private Collection of Baseball Collection.")
+    }
 }

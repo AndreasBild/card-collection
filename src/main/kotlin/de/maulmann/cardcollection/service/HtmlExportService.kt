@@ -31,6 +31,11 @@ class HtmlExportService(
         } else {
             cardRepository.findAllWithDetailsByCollectionCode(normalized)
         }
+        val collectionTitle = if (normalized != null && normalized != "ALL") {
+            allCards.firstOrNull()?.collection?.displayName ?: "${FeaturedPlayer.name} Collection"
+        } else {
+            "${FeaturedPlayer.name} Collection"
+        }
         val cardsBySeason = allCards.groupBy { it.season.name }.toSortedMap()
 
         val seasonExports = if (cardsBySeason.isEmpty()) {
@@ -40,7 +45,7 @@ class HtmlExportService(
             Executors.newVirtualThreadPerTaskExecutor().use { executor ->
                 cardsBySeason.entries.map { (seasonName, cards) ->
                     executor.submit(Callable {
-                        seasonName to buildSeasonHtml(cards)
+                        seasonName to buildSeasonHtml(cards, collectionTitle)
                     })
                 }.map { it.get() }
             }
@@ -65,7 +70,7 @@ class HtmlExportService(
         zos.closeEntry()
     }
 
-    internal fun buildSeasonHtml(cards: List<Card>): String {
+    internal fun buildSeasonHtml(cards: List<Card>, collectionTitle: String = "${FeaturedPlayer.name} Collection"): String {
         val rows = cards.joinToString("\n") { card ->
             val people = card.peopleSummary()
             val playerName = HtmlUtils.htmlEscape(people.playerNames)
@@ -137,7 +142,7 @@ class HtmlExportService(
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>${HtmlUtils.htmlEscape(FeaturedPlayer.name)} Collection - Export</title>
+            <title>${HtmlUtils.htmlEscape(collectionTitle)} - Export</title>
             <style>
                 body {
                     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -256,7 +261,7 @@ class HtmlExportService(
             </style>
         </head>
         <body>
-        <h2>${HtmlUtils.htmlEscape(FeaturedPlayer.name)} Collection [Total: ${cards.size}]</h2>
+        <h2>${HtmlUtils.htmlEscape(collectionTitle)} [Total: ${cards.size}]</h2>
         <table>
             <tr>
                 <th>Player</th>

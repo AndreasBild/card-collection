@@ -83,11 +83,11 @@ class CardControllerTest {
         whenever(cardService.getCardsFiltered(any(), any())).thenReturn(page)
         whenever(referenceDataService.getAllCardManufacturers()).thenReturn(listOf(manufacturer))
         whenever(playerService.getPlayers()).thenReturn(listOf(player))
-        whenever(referenceDataService.getAllBrands()).thenReturn(listOf(brand))
-        whenever(referenceDataService.getAllThemes()).thenReturn(listOf(theme))
+        whenever(referenceDataService.getAllBrands(collectionCode = CollectionBucket.CODE_JUWAN_HOWARD)).thenReturn(listOf(brand))
+        whenever(referenceDataService.getAllThemes(collectionCode = CollectionBucket.CODE_JUWAN_HOWARD)).thenReturn(listOf(theme))
         whenever(referenceDataService.getAllSports()).thenReturn(listOf(sport))
         whenever(referenceDataService.getAllSeasons()).thenReturn(listOf(season))
-        whenever(referenceDataService.getAllVariants()).thenReturn(listOf(variant))
+        whenever(referenceDataService.getAllVariants(collectionCode = CollectionBucket.CODE_JUWAN_HOWARD)).thenReturn(listOf(variant))
         whenever(referenceDataService.getAllTeams()).thenReturn(listOf(team))
 
         mockMvc.perform(get("/cards"))
@@ -203,5 +203,6 @@ class CardControllerTest {
         mockMvc.perform(get("/cards").param("collection", "WANTLIST"))
             .andExpect(status().isOk)
             .andExpect(model().attribute("selectedCollectionCode", CollectionBucket.CODE_WANTLIST))
+            .andExpect(model().attribute("pageTitle", "Wantlist"))
     }
 }

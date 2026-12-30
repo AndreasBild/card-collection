@@ -8,7 +8,7 @@ class Card(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long = 0,
 
-    @OneToOne(cascade = [CascadeType.ALL], fetch = FetchType.LAZY, optional = true)
+    @OneToOne(cascade = [CascadeType.ALL], fetch = FetchType.LAZY, optional = true, orphanRemoval = true)
     @JoinColumn(name = "grading_id", nullable = true)
     var grading: Grading? = null,
 
@@ -69,6 +69,9 @@ class Card(
             )
             return if (juwan.isEmpty()) others else (juwan + others)
         }
+
+    /** Returns the primary card player in the same deterministic order used for display and exports. */
+    fun primaryCardPlayer(): CardPlayer? = sortedCardPlayers.firstOrNull()
 
     /** Player, sport and team display names computed in a single sort pass (use when more than one is needed). */
     fun peopleSummary(): CardPeopleSummary {

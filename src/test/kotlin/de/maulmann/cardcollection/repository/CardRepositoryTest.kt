@@ -189,4 +189,22 @@ class CardRepositoryTest {
         assertThat(fetchedById?.collection?.code).isEqualTo(CollectionBucket.CODE_JUWAN_HOWARD)
         assertThat(fetchedById?.brand?.name).isEqualTo("Prizm")
     }
+
+    @Test
+    fun `test collection-scoped facet queries and countCardsByCollection`() {
+        assertThat(cardRepository.findDistinctBrandsByFilter(null, CollectionBucket.CODE_JUWAN_HOWARD).map { it.name })
+            .containsExactly("Prizm")
+        assertThat(cardRepository.findDistinctBrandsByFilter(null, CollectionBucket.CODE_WANTLIST).map { it.name })
+            .containsExactly("SPx")
+        assertThat(cardRepository.findDistinctThemesByFilter(null, null, CollectionBucket.CODE_JUWAN_HOWARD).map { it.name })
+            .containsExactly("Silver Prizm")
+        assertThat(cardRepository.findDistinctVariantsByFilterAndCollection(null, null, null, CollectionBucket.CODE_WANTLIST).map { it.name })
+            .containsExactly("Base")
+
+        val counts = cardRepository.countCardsByCollection().associate { it.code to it.cardCount }
+        assertThat(counts).containsExactly(
+            org.assertj.core.api.Assertions.entry(CollectionBucket.CODE_JUWAN_HOWARD, 1L),
+            org.assertj.core.api.Assertions.entry(CollectionBucket.CODE_WANTLIST, 1L)
+        )
+    }
 }

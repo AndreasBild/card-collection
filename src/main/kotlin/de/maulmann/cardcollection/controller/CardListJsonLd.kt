@@ -9,7 +9,7 @@ object CardListJsonLd {
 
     private val objectMapper = ObjectMapper()
 
-    fun build(cards: List<CardListItem>, totalItems: Long): String {
+    fun build(cards: List<CardListItem>, totalItems: Long, collectionName: String? = null): String {
         val items = cards.mapIndexed { index, card ->
             val cardTitle = listOfNotNull(
                 card.season.name,
@@ -39,11 +39,23 @@ object CardListJsonLd {
             )
         }
 
+        val isDefaultCollection = collectionName.isNullOrBlank() || collectionName == "Juwan Howard Collection"
+        val schemaName = if (isDefaultCollection) {
+            "${FeaturedPlayer.name} Basketball Trading Card Collection"
+        } else {
+            collectionName
+        }
+        val schemaDescription = if (isDefaultCollection) {
+            "Private Collection of ${FeaturedPlayer.name} Basketball Trading Cards containing rare cards from Panini, Fleer, Topps, and Upper Deck."
+        } else {
+            "Private Collection of $collectionName."
+        }
+
         val schemaMap = mapOf(
             "@context" to "https://schema.org",
             "@type" to "CollectionPage",
-            "name" to "${FeaturedPlayer.name} Basketball Trading Card Collection",
-            "description" to "Private Collection of ${FeaturedPlayer.name} Basketball Trading Cards containing rare cards from Panini, Fleer, Topps, and Upper Deck.",
+            "name" to schemaName,
+            "description" to schemaDescription,
             "about" to mapOf(
                 "@type" to "Person",
                 "name" to FeaturedPlayer.name,

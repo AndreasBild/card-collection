@@ -30,21 +30,13 @@ data class BucketExportResult(
 @Service
 class CardExportService @Autowired constructor(
     private val cardRepository: CardRepository,
-    private val collectionBucketRepository: CollectionBucketRepository? = null,
+    private val collectionBucketRepository: CollectionBucketRepository,
     private val objectMapper: ObjectMapper = ObjectMapper().apply {
         enable(SerializationFeature.INDENT_OUTPUT)
     },
     @param:Value("\${export.json.sync-path:../card-collectionJava/content/json/cards.json}")
     var syncPath: String = "../card-collectionJava/content/json/cards.json"
 ) {
-
-    constructor(
-        cardRepository: CardRepository,
-        objectMapper: ObjectMapper = ObjectMapper().apply {
-            enable(SerializationFeature.INDENT_OUTPUT)
-        },
-        syncPath: String = "../card-collectionJava/content/json/cards.json"
-    ) : this(cardRepository, null, objectMapper, syncPath)
 
     private val exportMapper: ObjectMapper = objectMapper.copy().enable(SerializationFeature.INDENT_OUTPUT)
     private val logger = LoggerFactory.getLogger(CardExportService::class.java)
@@ -53,7 +45,7 @@ class CardExportService @Autowired constructor(
         get() = File(syncPath).parentFile ?: File(".")
 
     fun exportAllCardsToJsonDtos(): List<CardJsonDto> {
-        val juwanBucket = collectionBucketRepository?.findByCode(CollectionBucket.CODE_JUWAN_HOWARD)
+        val juwanBucket = collectionBucketRepository.findByCode(CollectionBucket.CODE_JUWAN_HOWARD)
         val cards = if (juwanBucket != null) {
             cardRepository.findAllWithDetailsByCollectionId(juwanBucket.id)
         } else {
@@ -78,7 +70,7 @@ class CardExportService @Autowired constructor(
         val normalized = collectionCode?.trim()?.takeIf { it.isNotEmpty() }?.uppercase(Locale.ENGLISH)
             ?: return File(syncPath).name
         if (normalized == "ALL") return "all-cards.json"
-        val bucket = collectionBucketRepository?.findByCode(normalized)
+        val bucket = collectionBucketRepository.findByCode(normalized)
             ?: throw NoSuchElementException("Unknown collection code: $normalized")
         return bucket.exportFilename
     }
@@ -154,7 +146,7 @@ class CardExportService @Autowired constructor(
             outputStream.flush()
             return
         }
-        val bucket = collectionBucketRepository?.findByCode(normalized)
+        val bucket = collectionBucketRepository.findByCode(normalized)
             ?: throw NoSuchElementException("Unknown collection code: $normalized")
         val dtos = exportCardsToJsonDtos(bucket.code)
         val json = exportMapper.writeValueAsBytes(dtos)
@@ -197,7 +189,7 @@ class CardExportService @Autowired constructor(
         syncAllCollectionsToStaticSite(syncDirectory)
 
     fun syncAllCollectionsToStaticSite(targetDir: File): List<BucketExportResult> {
-        val buckets = collectionBucketRepository?.findAllByOrderBySortOrderAscIdAsc().orEmpty()
+        val buckets = collectionBucketRepository.findAllByOrderBySortOrderAscIdAsc()
         if (buckets.isEmpty()) {
             val dtos = exportAllCardsToJsonDtos()
             val primaryFile = File(targetDir, File(syncPath).name)
@@ -214,8 +206,11 @@ class CardExportService @Autowired constructor(
             )
         }
 
+        // Fetch all cards in a single query and partition in memory by bucket ID.
+        val cardsByCollectionId = cardRepository.findAllWithDetails().groupBy { it.collection?.id }
+
         return buckets.map { bucket ->
-            val cards = cardRepository.findAllWithDetailsByCollectionId(bucket.id)
+            val cards = cardsByCollectionId[bucket.id].orEmpty()
             val existingSlugs = mutableSetOf<String>()
             val dtos = cards.map { mapToCardJsonDto(it, existingSlugs) }
             val targetFile = File(targetDir, bucket.exportFilename)

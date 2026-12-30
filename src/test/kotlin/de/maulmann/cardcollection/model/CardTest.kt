@@ -164,4 +164,34 @@ class CardTest {
         assertThat(foundCard).isNotNull
         assertThat(foundCard.packOdds).isEqualTo("1:12")
     }
+
+    @Test
+    fun `should delete orphaned grading row when grading is cleared`() {
+        val bucket = entityManager.persist(
+            CollectionBucket(code = "JUWAN_HOWARD", displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
+        val grading = entityManager.persist(Grading(grade = 9.0f, gradingCompany = GradingCompany.PSA))
+        val card = Card(
+            grading = grading,
+            serialNumber = 0,
+            season = entityManager.persist(Season(name = "1995-96")),
+            number = "1",
+            rookieCard = false,
+            gameUsedMaterial = false,
+            autograph = false,
+            manufacturer = entityManager.persist(CardManufacturer(name = "Fleer")),
+            brand = entityManager.persist(CardBrand(name = "Ultra")),
+            variant = entityManager.persist(Variant(name = "Base")),
+            theme = entityManager.persist(CardTheme(name = "Base Set")),
+            collection = bucket
+        )
+        val saved = cardRepository.saveAndFlush(card)
+        val gradingId = grading.id
+
+        saved.grading = null
+        cardRepository.saveAndFlush(saved)
+        entityManager.clear()
+
+        assertThat(entityManager.find(Grading::class.java, gradingId)).isNull()
+    }
 }

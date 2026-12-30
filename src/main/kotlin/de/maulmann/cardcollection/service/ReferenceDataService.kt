@@ -27,20 +27,32 @@ class ReferenceDataService(
     }
 
     @Cacheable("brands")
-    fun getAllBrands(manufacturerId: Long? = null): List<CardBrand> {
-        return if (manufacturerId != null) {
-            cardRepository.findDistinctBrandsByManufacturerId(manufacturerId)
-        } else {
-            cardBrandRepository.findAllByOrderByNameAsc()
+    fun getAllBrands(manufacturerId: Long? = null, collectionCode: String? = null): List<CardBrand> {
+        val normalizedCollection = normalizeCollectionCode(collectionCode)
+        return when {
+            normalizedCollection != null ->
+                cardRepository.findDistinctBrandsByFilter(manufacturerId, normalizedCollection)
+            manufacturerId != null ->
+                cardRepository.findDistinctBrandsByManufacturerId(manufacturerId)
+            else ->
+                cardBrandRepository.findAllByOrderByNameAsc()
         }
     }
 
     @Cacheable("themes")
-    fun getAllThemes(manufacturerId: Long? = null, brandId: Long? = null): List<CardTheme> {
-        return if (manufacturerId != null || brandId != null) {
-            cardRepository.findDistinctThemesByManufacturerIdAndBrandId(manufacturerId, brandId)
-        } else {
-            cardThemeRepository.findAllByOrderByNameAsc()
+    fun getAllThemes(
+        manufacturerId: Long? = null,
+        brandId: Long? = null,
+        collectionCode: String? = null
+    ): List<CardTheme> {
+        val normalizedCollection = normalizeCollectionCode(collectionCode)
+        return when {
+            normalizedCollection != null ->
+                cardRepository.findDistinctThemesByFilter(manufacturerId, brandId, normalizedCollection)
+            manufacturerId != null || brandId != null ->
+                cardRepository.findDistinctThemesByManufacturerIdAndBrandId(manufacturerId, brandId)
+            else ->
+                cardThemeRepository.findAllByOrderByNameAsc()
         }
     }
 
@@ -58,14 +70,22 @@ class ReferenceDataService(
     fun getAllVariants(
         manufacturerId: Long? = null,
         brandId: Long? = null,
-        themeId: Long? = null
+        themeId: Long? = null,
+        collectionCode: String? = null
     ): List<Variant> {
-        return if (manufacturerId != null || brandId != null || themeId != null) {
-            cardRepository.findDistinctVariantsByFilter(manufacturerId, brandId, themeId)
-        } else {
-            variantRepository.findAll()
+        val normalizedCollection = normalizeCollectionCode(collectionCode)
+        return when {
+            normalizedCollection != null ->
+                cardRepository.findDistinctVariantsByFilterAndCollection(manufacturerId, brandId, themeId, normalizedCollection)
+            manufacturerId != null || brandId != null || themeId != null ->
+                cardRepository.findDistinctVariantsByFilter(manufacturerId, brandId, themeId)
+            else ->
+                variantRepository.findAll()
         }
     }
+
+    private fun normalizeCollectionCode(collectionCode: String?): String? =
+        collectionCode?.trim()?.takeIf { it.isNotEmpty() && !it.equals("ALL", ignoreCase = true) }?.uppercase()
 
     @Cacheable("teams")
     fun getAllTeams(): List<Team> {

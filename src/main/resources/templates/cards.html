@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
-    <title th:text="${ownerName} + ' Basketball Trading Card Collection'">Basketball Trading Card Collection</title>
+    <title th:text="${pageTitle != null ? pageTitle : ownerName + ' Basketball Trading Card Collection'}">Basketball Trading Card Collection</title>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="theme-color" content="#1e3a8a">
@@ -18,15 +18,15 @@
     <meta name="description"
           th:content="'Private Collection of ' + ${ownerName} + ' Basketball Trading Cards. Containing many 1/1 and rare Trading Cards from companies like: Panini, Fleer, Topps and Upper Deck. Including Super rare cards like Precious Metal Gems from the 90s'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link href="/css/main.css?v=4" rel="stylesheet" type="text/css">
+    <link href="/css/main.css?v=5" rel="stylesheet" type="text/css">
     <meta name="robots" content="index,follow">
     <!-- Open Graph & Meta -->
-    <meta property="og:title" th:content="${ownerName} + ' Basketball Trading Card Collection'" content="Basketball Trading Card Collection">
-    <meta property="og:description" th:content="'Private Collection of ' + ${ownerName} + ' Basketball Trading Cards. Containing rare cards from Panini, Fleer, Topps, and Upper Deck.'" content="Private Collection of Basketball Trading Cards.">
+    <meta property="og:title" th:content="${pageTitle != null ? pageTitle : ownerName + ' Basketball Trading Card Collection'}" content="Basketball Trading Card Collection">
+    <meta property="og:description" th:content="'Private Collection of ' + ${pageTitle != null ? pageTitle : ownerName + ' Basketball Trading Cards'} + '.'" content="Private Collection of Basketball Trading Cards.">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" th:content="${ownerName} + ' Basketball Trading Card Collection'" content="Basketball Trading Card Collection">
-    <meta name="twitter:description" th:content="'Private Collection of ' + ${ownerName} + ' Basketball Trading Cards.'" content="Private Collection of Basketball Trading Cards.">
+    <meta name="twitter:title" th:content="${pageTitle != null ? pageTitle : ownerName + ' Basketball Trading Card Collection'}" content="Basketball Trading Card Collection">
+    <meta name="twitter:description" th:content="'Private Collection of ' + ${pageTitle != null ? pageTitle : ownerName + ' Basketball Trading Cards'} + '.'" content="Private Collection of Basketball Trading Cards.">
 
     <!-- Pre-render Theme Initialization to prevent Flash of Unstyled Theme -->
     <script>
@@ -51,8 +51,9 @@
 
 <header class="app-header">
     <div class="header-title-group">
-        <h1>Trading Card Collection</h1>
-        <p><span th:text="${ownerName}">Collector</span> &amp; Basketball Memorabilia Database</p>
+        <h1 th:text="${selectedCollectionCode != null && selectedCollectionCode != 'JUWAN_HOWARD' ? pageTitle : 'Trading Card Collection'}">Trading Card Collection</h1>
+        <p th:if="${selectedCollectionCode == null || selectedCollectionCode == 'JUWAN_HOWARD'}"><span th:text="${ownerName}">Collector</span> &amp; Basketball Memorabilia Database</p>
+        <p th:if="${selectedCollectionCode != null && selectedCollectionCode != 'JUWAN_HOWARD'}">Maulmann Trading Card Database</p>
     </div>
     <div class="header-actions">
         <button id="themeToggleBtn" type="button" class="theme-toggle-btn" aria-label="Toggle dark or light theme">
@@ -446,10 +447,24 @@
 
 
     document.addEventListener('DOMContentLoaded', function () {
+        const collectionSelect = document.getElementById('collectionSelectForm');
         const manufacturerSelect = document.getElementById('manufacturerSelectForm');
         const brandSelect = document.getElementById('brandSelectForm');
         const themeSelect = document.getElementById('themeSelectForm');
         const variantSelect = document.getElementById('variantSelectForm');
+
+        function activeCollectionParam() {
+            if (!collectionSelect) return 'JUWAN_HOWARD';
+            const val = collectionSelect.value;
+            return val ? val : 'JUWAN_HOWARD';
+        }
+
+        function appendCollectionParam(params) {
+            const col = activeCollectionParam();
+            if (col && col !== 'ALL') {
+                params.append('collection', col);
+            }
+        }
 
         const urlParams = new URLSearchParams(window.location.search);
         const initialBrandId = urlParams.get('brandId');
@@ -496,7 +511,10 @@
         }
 
         async function fetchAndPopulateBrands(manufacturerId, selectedBrandId) {
-            const url = manufacturerId ? `/api/filters/brands?manufacturerId=${manufacturerId}` : '/api/filters/brands';
+            const params = new URLSearchParams();
+            if (manufacturerId) params.append('manufacturerId', manufacturerId);
+            appendCollectionParam(params);
+            const url = params.toString() ? `/api/filters/brands?${params.toString()}` : '/api/filters/brands';
             try {
                 const brands = await fetchJsonWithCache(url);
                 const defaultText = manufacturerId ? 'All Brands (for selected Manufacturer)' : 'All Brands';
@@ -515,6 +533,7 @@
             } else if (manufacturerId) {
                 params.append('manufacturerId', manufacturerId);
             }
+            appendCollectionParam(params);
 
             if (params.toString()) {
                 url += '?' + params.toString();
@@ -541,6 +560,7 @@
             if (manufacturerId) params.append('manufacturerId', manufacturerId);
             if (brandId) params.append('brandId', brandId);
             if (themeId) params.append('themeId', themeId);
+            appendCollectionParam(params);
 
             if (params.toString()) {
                 url += '?' + params.toString();
@@ -561,6 +581,20 @@
                 console.error('Error fetching variants:', error);
                 updateDropdown(variantSelect, [], selectedVariantId, 'All Variants');
             }
+        }
+
+        if (collectionSelect) {
+            collectionSelect.addEventListener('change', async function () {
+                const selectedManufacturerId = manufacturerSelect.value || null;
+                brandSelect.value = '';
+                themeSelect.value = '';
+                variantSelect.value = '';
+                await Promise.all([
+                    fetchAndPopulateBrands(selectedManufacturerId, null),
+                    fetchAndPopulateThemes(selectedManufacturerId, null, null),
+                    fetchAndPopulateVariants(selectedManufacturerId, null, null, null)
+                ]);
+            });
         }
 
         manufacturerSelect.addEventListener('change', async function () {
