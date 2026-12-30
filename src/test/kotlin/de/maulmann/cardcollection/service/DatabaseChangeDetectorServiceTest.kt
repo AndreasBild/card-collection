@@ -79,7 +79,7 @@ class DatabaseChangeDetectorServiceTest {
     @Test
     fun `signature query covers every exported table with content checksums`() {
         val expectedTables = listOf(
-            "card", "card_player", "player", "grading", "sport", "team",
+            "card", "collection_bucket", "card_player", "player", "grading", "sport", "team",
             "season", "card_brand", "card_theme", "variant", "card_manufacturer"
         )
         assertEquals(expectedTables, DatabaseChangeDetectorService.SIGNATURE_TABLES.keys.toList())
@@ -92,6 +92,7 @@ class DatabaseChangeDetectorServiceTest {
         // Name columns must be part of the checksum so renames are detected.
         assertTrue(sql.contains("IFNULL(name, '~')"))
         assertTrue(sql.contains("IFNULL(grading_company, '~')"))
+        assertTrue(sql.contains("IFNULL(collection_id, '~')"))
     }
 
     @Test

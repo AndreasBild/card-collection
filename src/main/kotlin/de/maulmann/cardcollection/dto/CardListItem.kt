@@ -28,11 +28,19 @@ data class CardListItem(
     val grading: GradingView?,
     val gradingCertNumber: String?,
     val verificationUrl: String?,
-    val frontScanUrl: String?
+    val frontScanUrl: String?,
+    val collection: CollectionView? = null
 ) {
     data class NamedRef(val name: String)
 
     data class GradingView(val grade: Float?, val gradingCompany: GradingCompany?)
+
+    data class CollectionView(
+        val id: Long,
+        val code: String,
+        val displayName: String,
+        val isWantlist: Boolean
+    )
 
     companion object {
         /** Must be called while the card's associations are initialised (inside the service transaction). */
@@ -58,7 +66,15 @@ data class CardListItem(
                 grading = card.grading?.let { GradingView(it.grade, it.gradingCompany) },
                 gradingCertNumber = card.gradingCertNumber,
                 verificationUrl = card.verificationUrl,
-                frontScanUrl = card.frontScanUrl
+                frontScanUrl = card.frontScanUrl,
+                collection = card.collection?.let {
+                    CollectionView(
+                        id = it.id,
+                        code = it.code,
+                        displayName = it.displayName,
+                        isWantlist = it.isWantlist
+                    )
+                }
             )
         }
     }

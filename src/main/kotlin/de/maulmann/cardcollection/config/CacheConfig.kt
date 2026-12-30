@@ -18,7 +18,7 @@ class CacheConfig {
         val caffeineCacheManager = CaffeineCacheManager()
 
         // Reference lookup caches (rarely mutate -> 24 hours TTL)
-        val referenceCaches = listOf("sports", "seasons", "manufacturers", "teams", "brands", "themes", "variants")
+        val referenceCaches = listOf("collections", "sports", "seasons", "manufacturers", "teams", "brands", "themes", "variants")
         for (cacheName in referenceCaches) {
             caffeineCacheManager.registerCustomCache(
                 cacheName,

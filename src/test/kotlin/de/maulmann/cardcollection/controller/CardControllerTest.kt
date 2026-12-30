@@ -184,4 +184,24 @@ class CardControllerTest {
         org.junit.jupiter.api.Assertions.assertTrue(chips.any { it.label == "Manufacturer" && it.value == "Upper Deck" })
         org.junit.jupiter.api.Assertions.assertTrue(chips.any { it.label == "Rookie" && it.value == "Yes" })
     }
+
+    @Test
+    fun `getCards defaults to JUWAN_HOWARD collection and respects explicit collection filter`() {
+        val wantlist = CollectionBucket(id = 2L, code = CollectionBucket.CODE_WANTLIST, displayName = "Wantlist", exportFilename = "wantlist.json", isWantlist = true, sortOrder = 20)
+        val page = PageImpl(emptyList<CardListItem>(), PageRequest.of(0, 20), 0)
+        whenever(cardService.getCardsFiltered(any(), any())).thenReturn(page)
+        whenever(referenceDataService.getAllCollections()).thenReturn(listOf(wantlist))
+
+        mockMvc.perform(get("/cards"))
+            .andExpect(status().isOk)
+            .andExpect(model().attribute("selectedCollectionCode", CollectionBucket.CODE_JUWAN_HOWARD))
+
+        val filterCaptor = argumentCaptor<de.maulmann.cardcollection.dto.CardFilter>()
+        verify(cardService).getCardsFiltered(filterCaptor.capture(), any())
+        org.junit.jupiter.api.Assertions.assertEquals(CollectionBucket.CODE_JUWAN_HOWARD, filterCaptor.firstValue.collection)
+
+        mockMvc.perform(get("/cards").param("collection", "WANTLIST"))
+            .andExpect(status().isOk)
+            .andExpect(model().attribute("selectedCollectionCode", CollectionBucket.CODE_WANTLIST))
+    }
 }

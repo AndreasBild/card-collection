@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <title th:text="${isEdit} ? 'Edit Card #' + ${cardForm.id} : 'Add New Card'">Card Form</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="/css/main.css?v=4" rel="stylesheet" type="text/css">
+    <script>
+        (function () {
+            try {
+                const storedTheme = localStorage.getItem('theme');
+                if (storedTheme) {
+                    document.documentElement.setAttribute('data-theme', storedTheme);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body>
+<header class="app-header">
+    <div class="header-title-group">
+        <h1 th:text="${isEdit} ? 'Edit Card #' + ${cardForm.id} : 'Add New Card'">Add New Card</h1>
+        <p>Trading Card Collection Management</p>
+    </div>
+    <div class="header-actions">
+        <a th:href="@{/cards}" class="theme-toggle-btn">Back to Collection</a>
+    </div>
+</header>
+
+<main id="main-content" class="card-form-wrapper">
+    <section class="card-form-card" aria-label="Card details form">
+        <form th:object="${cardForm}"
+              th:action="${isEdit} ? @{/cards/{id}/edit(id=${cardForm.id})} : @{/cards}"
+              method="POST"
+              class="card-edit-form">
+            <div th:if="${#fields.hasGlobalErrors()}" class="flash-banner flash-error" role="alert">
+                <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+            </div>
+
+            <div class="filter-group">
+                <label for="collectionId">Collection *</label>
+                <select id="collectionId" th:field="*{collectionId}" class="styled-select" required>
+                    <option value="">Select Collection...</option>
+                    <option th:each="col : ${collections}"
+                            th:value="${col.id}"
+                            th:text="${col.displayName}"></option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('collectionId')}" th:errors="*{collectionId}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="playerId">Player</label>
+                <select id="playerId" th:field="*{playerId}" class="styled-select">
+                    <option value="">Select Player...</option>
+                    <option th:each="p : ${players}"
+                            th:value="${p.id}"
+                            th:text="${p.name + ' ' + p.surname}"></option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="teamId">Team</label>
+                <select id="teamId" th:field="*{teamId}" class="styled-select">
+                    <option value="">No Team</option>
+                    <option th:each="t : ${teams}"
+                            th:value="${t.id}"
+                            th:text="${t.name}"></option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="seasonId">Season *</label>
+                <select id="seasonId" th:field="*{seasonId}" class="styled-select" required>
+                    <option value="">Select Season...</option>
+                    <option th:each="s : ${seasons}"
+                            th:value="${s.id}"
+                            th:text="${s.name}"></option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('seasonId')}" th:errors="*{seasonId}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="manufacturerId">Manufacturer *</label>
+                <select id="manufacturerId" th:field="*{manufacturerId}" class="styled-select" required>
+                    <option value="">Select Manufacturer...</option>
+                    <option th:each="m : ${manufacturers}"
+                            th:value="${m.id}"
+                            th:text="${m.name}"></option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('manufacturerId')}" th:errors="*{manufacturerId}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="brandId">Brand *</label>
+                <select id="brandId" th:field="*{brandId}" class="styled-select" required>
+                    <option value="">Select Brand...</option>
+                    <option th:each="b : ${brands}"
+                            th:value="${b.id}"
+                            th:text="${b.name}"></option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('brandId')}" th:errors="*{brandId}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="themeId">Theme *</label>
+                <select id="themeId" th:field="*{themeId}" class="styled-select" required>
+                    <option value="">Select Theme...</option>
+                    <option th:each="th : ${themes}"
+                            th:value="${th.id}"
+                            th:text="${th.name}"></option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('themeId')}" th:errors="*{themeId}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="variantId">Variant *</label>
+                <select id="variantId" th:field="*{variantId}" class="styled-select" required>
+                    <option value="">Select Variant...</option>
+                    <option th:each="v : ${variants}"
+                            th:value="${v.id}"
+                            th:text="${v.name}"></option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('variantId')}" th:errors="*{variantId}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="number">Card Number</label>
+                <input id="number" type="text" th:field="*{number}" class="styled-input" maxlength="255">
+            </div>
+
+            <div class="filter-group">
+                <label for="serialNumber">Serial Number (0 = unnumbered)</label>
+                <input id="serialNumber" type="number" min="0" th:field="*{serialNumber}" class="styled-input">
+                <span class="field-error" th:if="${#fields.hasErrors('serialNumber')}" th:errors="*{serialNumber}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="printRun">Print Run</label>
+                <input id="printRun" type="number" min="1" th:field="*{printRun}" class="styled-input">
+                <span class="field-error" th:if="${#fields.hasErrors('printRun')}" th:errors="*{printRun}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="packOdds">Pack Odds / Ratio</label>
+                <input id="packOdds" type="text" th:field="*{packOdds}" class="styled-input" maxlength="50">
+            </div>
+
+            <div class="filter-group">
+                <label for="gradingCompany">Grading Company</label>
+                <select id="gradingCompany" th:field="*{gradingCompany}" class="styled-select">
+                    <option value="">Ungraded</option>
+                    <option th:each="gc : ${gradingCompanies}"
+                            th:value="${gc.name()}"
+                            th:text="${gc.name()}"></option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="grade">Grade (6.0 - 10.0)</label>
+                <input id="grade" type="number" step="0.5" min="6" max="10" th:field="*{grade}" class="styled-input">
+                <span class="field-error" th:if="${#fields.hasErrors('grade')}" th:errors="*{grade}"></span>
+            </div>
+
+            <div class="filter-group">
+                <label for="gradingCertNumber">Cert Number</label>
+                <input id="gradingCertNumber" type="text" th:field="*{gradingCertNumber}" class="styled-input" maxlength="64">
+            </div>
+
+            <div class="filter-group card-flags-group">
+                <label><input type="checkbox" th:field="*{rookieCard}"> Rookie Card</label>
+                <label><input type="checkbox" th:field="*{gameUsedMaterial}"> Game Used / Patch</label>
+                <label><input type="checkbox" th:field="*{autograph}"> Autograph</label>
+            </div>
+
+            <div class="filter-buttons-container">
+                <button type="submit" class="btn btn-primary" th:text="${isEdit} ? 'Save Changes' : 'Create Card'">Save</button>
+                <a th:href="@{/cards}" class="btn btn-reset">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

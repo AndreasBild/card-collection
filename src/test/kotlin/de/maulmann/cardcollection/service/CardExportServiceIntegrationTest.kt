@@ -43,6 +43,9 @@ class CardExportServiceIntegrationTest {
             val team = entityManager.persist(Team(name = "Washington Bullets"))
             val player = entityManager.persist(Player(name = "Juwan", surname = "Howard", sport = sport))
             val grading = entityManager.persist(Grading(grade = 9.5f, gradingCompany = GradingCompany.PSA))
+            val bucket = entityManager.persist(
+                CollectionBucket(code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+            )
             val card = entityManager.persist(
                 Card(
                     grading = grading,
@@ -57,7 +60,8 @@ class CardExportServiceIntegrationTest {
                     manufacturer = entityManager.persist(CardManufacturer(name = "Fleer")),
                     brand = entityManager.persist(CardBrand(name = "Ultra")),
                     variant = entityManager.persist(Variant(name = "Gold")),
-                    theme = entityManager.persist(CardTheme(name = "Base Set"))
+                    theme = entityManager.persist(CardTheme(name = "Base Set")),
+                    collection = bucket
                 )
             )
             entityManager.persist(CardPlayer(CardPlayerId(card.id, player.id), card, player, team))
@@ -70,7 +74,7 @@ class CardExportServiceIntegrationTest {
     fun cleanUp() {
         tx.executeWithoutResult {
             listOf(
-                "CardPlayer", "Card", "Grading", "Player", "Team", "Sport",
+                "CardPlayer", "Card", "CollectionBucket", "Grading", "Player", "Team", "Sport",
                 "Season", "CardManufacturer", "CardBrand", "CardTheme", "Variant"
             ).forEach { entityManager.entityManager.createQuery("delete from $it").executeUpdate() }
         }

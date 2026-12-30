@@ -57,6 +57,9 @@ class CardServiceIntegrationTest {
         teamHeat = entityManager.persist(Team(name = "Miami Heat"))
         teamLakers = entityManager.persist(Team(name = "Los Angeles Lakers"))
 
+        val bucket = entityManager.persist(
+            CollectionBucket(code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
         val card1 = Card(
             printRun = 10,
             serialNumber = 1,
@@ -68,7 +71,8 @@ class CardServiceIntegrationTest {
             manufacturer = pan,
             brand = prizm,
             variant = goldVar,
-            theme = baseTheme
+            theme = baseTheme,
+            collection = bucket
         )
         entityManager.persist(card1)
         entityManager.persist(CardPlayer(id = CardPlayerId(card1.id, player1.id), card = card1, player = player1, team = teamHeat))
@@ -84,7 +88,8 @@ class CardServiceIntegrationTest {
             manufacturer = ud,
             brand = prizm,
             variant = baseVar,
-            theme = baseTheme
+            theme = baseTheme,
+            collection = bucket
         )
         entityManager.persist(card2)
         entityManager.persist(CardPlayer(id = CardPlayerId(card2.id, player2.id), card = card2, player = player2, team = teamLakers))

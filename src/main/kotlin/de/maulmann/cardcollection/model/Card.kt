@@ -44,7 +44,11 @@ class Card(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "theme_id")
-    var theme: CardTheme
+    var theme: CardTheme,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "collection_id", nullable = false)
+    var collection: CollectionBucket? = null
 ) {
     private val sortedCardPlayers: List<CardPlayer>
         get() {

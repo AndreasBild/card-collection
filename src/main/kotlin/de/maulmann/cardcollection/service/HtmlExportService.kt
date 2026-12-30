@@ -19,9 +19,18 @@ class HtmlExportService(
 ) {
 
     /** Writes one HTML file per season into a ZIP stream. */
-    // Not transactional on purpose: findAllWithDetails() loads everything via fetch joins, so no DB connection is held while streaming.
+    // Not transactional on purpose: findAllWithDetails*() loads everything via fetch joins, so no DB connection is held while streaming.
     fun writeSeasonsZip(outputStream: OutputStream) {
-        val allCards = cardRepository.findAllWithDetails()
+        writeSeasonsZip(outputStream, null)
+    }
+
+    fun writeSeasonsZip(outputStream: OutputStream, collectionCode: String?) {
+        val normalized = collectionCode?.trim()?.takeIf { it.isNotEmpty() }?.uppercase()
+        val allCards = if (normalized == null || normalized == "ALL") {
+            cardRepository.findAllWithDetails()
+        } else {
+            cardRepository.findAllWithDetailsByCollectionCode(normalized)
+        }
         val cardsBySeason = allCards.groupBy { it.season.name }.toSortedMap()
 
         val seasonExports = if (cardsBySeason.isEmpty()) {

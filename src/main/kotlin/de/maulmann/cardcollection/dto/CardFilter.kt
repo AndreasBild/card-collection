@@ -1,6 +1,7 @@
 package de.maulmann.cardcollection.dto
 
 data class CardFilter(
+    val collection: String? = null,
     val manufacturerId: Long? = null,
     val brandId: Long? = null,
     val themeId: Long? = null,
@@ -20,6 +21,7 @@ data class CardFilter(
      * rebuilding `/cards` links, so a new filter only has to be listed here.
      */
     fun toQueryParams(): Map<String, Any> = buildMap {
+        collection?.takeIf { it.isNotBlank() }?.let { put("collection", it) }
         manufacturerId?.let { put("manufacturerId", it) }
         brandId?.let { put("brandId", it) }
         themeId?.let { put("themeId", it) }

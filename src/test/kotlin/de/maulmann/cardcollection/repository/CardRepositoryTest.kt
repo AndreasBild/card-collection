@@ -32,9 +32,17 @@ class CardRepositoryTest {
     private lateinit var player2: Player
     private lateinit var teamHeat: Team
     private lateinit var teamLakers: Team
+    private lateinit var juwanBucket: CollectionBucket
+    private lateinit var wantlistBucket: CollectionBucket
 
     @BeforeEach
     fun setUp() {
+        juwanBucket = entityManager.persist(
+            CollectionBucket(code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        )
+        wantlistBucket = entityManager.persist(
+            CollectionBucket(code = CollectionBucket.CODE_WANTLIST, displayName = "Wantlist", exportFilename = "wantlist.json", isWantlist = true, sortOrder = 20)
+        )
         pan = entityManager.persist(CardManufacturer(name = "Panini"))
         ud = entityManager.persist(CardManufacturer(name = "Upper Deck"))
         prizm = entityManager.persist(CardBrand(name = "Prizm"))
@@ -62,7 +70,8 @@ class CardRepositoryTest {
             manufacturer = pan,
             brand = prizm,
             variant = goldVar,
-            theme = silverTheme
+            theme = silverTheme,
+            collection = juwanBucket
         )
         entityManager.persist(card1)
         entityManager.persist(CardPlayer(id = CardPlayerId(card1.id, player1.id), card = card1, player = player1, team = teamHeat))
@@ -78,7 +87,8 @@ class CardRepositoryTest {
             manufacturer = ud,
             brand = spx,
             variant = baseVar,
-            theme = baseTheme
+            theme = baseTheme,
+            collection = wantlistBucket
         )
         entityManager.persist(card2)
         entityManager.persist(CardPlayer(id = CardPlayerId(card2.id, player2.id), card = card2, player = player2, team = teamLakers))
@@ -156,5 +166,27 @@ class CardRepositoryTest {
             .containsExactly("Base Set", "Silver Prizm")
         assertThat(cardRepository.findDistinctVariantsByFilter(null, null, null).map { it.name })
             .containsExactly("Base", "Gold /10")
+    }
+
+    @Test
+    fun `test collection filtered fetch queries return only requested bucket with details initialized`() {
+        val juwanCards = cardRepository.findAllWithDetailsByCollectionId(juwanBucket.id)
+        assertThat(juwanCards).hasSize(1)
+        assertThat(juwanCards[0].number).isEqualTo("101")
+        assertThat(juwanCards[0].collection?.code).isEqualTo(CollectionBucket.CODE_JUWAN_HOWARD)
+        assertThat(juwanCards[0].playerNames).isEqualTo("Juwan Howard")
+
+        val wantlistCards = cardRepository.findAllWithDetailsByCollectionCode(CollectionBucket.CODE_WANTLIST)
+        assertThat(wantlistCards).hasSize(1)
+        assertThat(wantlistCards[0].number).isEqualTo("1")
+        assertThat(wantlistCards[0].collection?.isWantlist).isTrue()
+
+        assertThat(cardRepository.countByCollectionCode(CollectionBucket.CODE_JUWAN_HOWARD)).isEqualTo(1L)
+        assertThat(cardRepository.countByCollectionCode(CollectionBucket.CODE_WANTLIST)).isEqualTo(1L)
+
+        val fetchedById = cardRepository.findWithDetailsById(juwanCards[0].id)
+        assertThat(fetchedById).isNotNull
+        assertThat(fetchedById?.collection?.code).isEqualTo(CollectionBucket.CODE_JUWAN_HOWARD)
+        assertThat(fetchedById?.brand?.name).isEqualTo("Prizm")
     }
 }

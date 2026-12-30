@@ -3,6 +3,7 @@ package de.maulmann.cardcollection.controller
 import de.maulmann.cardcollection.dto.CardFilter
 import de.maulmann.cardcollection.dto.CardListItem
 import de.maulmann.cardcollection.dto.CardsUrlBuilder
+import de.maulmann.cardcollection.model.CollectionBucket
 import de.maulmann.cardcollection.model.FeaturedPlayer
 import de.maulmann.cardcollection.model.GradingCompany
 import de.maulmann.cardcollection.service.CardService
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
+import java.util.Locale
 
 @Controller
 class CardController(
@@ -46,11 +48,26 @@ class CardController(
         val currentPageIndex = if (isAll) 0 else page.coerceAtLeast(0)
         val pageSizeLabel = if (isAll) "all" else parsedSize.toString()
 
+        val selectedCollectionCode = filter.collection?.trim()?.takeIf { it.isNotEmpty() }?.uppercase(Locale.ENGLISH)
+            ?: CollectionBucket.CODE_JUWAN_HOWARD
+        val effectiveFilter = filter.copy(collection = selectedCollectionCode)
+        val linkFilter = if (selectedCollectionCode == CollectionBucket.CODE_JUWAN_HOWARD) {
+            filter.copy(collection = null)
+        } else {
+            filter.copy(collection = selectedCollectionCode)
+        }
+
         val cardsPage: Page<CardListItem> =
-            cardService.getCardsFiltered(filter, PageRequest.of(currentPageIndex, pageSize, listSort.sort))
+            cardService.getCardsFiltered(effectiveFilter, PageRequest.of(currentPageIndex, pageSize, listSort.sort))
+
+        val collections = referenceDataService.getAllCollections()
+        val selectedCollection = collections.find { it.code.equals(selectedCollectionCode, ignoreCase = true) }
 
         model.addAttribute("ownerName", FeaturedPlayer.name)
-        model.addAttribute("cardUrls", CardsUrlBuilder(filter, pageSizeLabel, sort))
+        model.addAttribute("collections", collections)
+        model.addAttribute("selectedCollectionCode", selectedCollectionCode)
+        model.addAttribute("selectedCollection", selectedCollection)
+        model.addAttribute("cardUrls", CardsUrlBuilder(linkFilter, pageSizeLabel, sort))
         model.addAttribute("cardPage", cardsPage)
         model.addAttribute("cards", cardsPage.content)
         model.addAttribute("currentPage", cardsPage.number)
@@ -70,7 +87,8 @@ class CardController(
             players = playerService.getPlayers(),
             teams = referenceDataService.getAllTeams(),
             seasons = referenceDataService.getAllSeasons(),
-            variants = referenceDataService.getAllVariants()
+            variants = referenceDataService.getAllVariants(),
+            collections = collections
         )
 
         model.addAttribute("manufacturers", lookups.manufacturers)
@@ -83,7 +101,7 @@ class CardController(
         model.addAttribute("teams", lookups.teams)
         model.addAttribute("printRunRanges", PrintRunRange.entries.toTypedArray())
         model.addAttribute("gradingCompanies", GradingCompany.entries)
-        model.addAttribute("activeFilterChips", ActiveFilterChips.build(filter, lookups, size, sort))
+        model.addAttribute("activeFilterChips", ActiveFilterChips.build(linkFilter, lookups, size, sort))
         model.addAttribute("jsonLdSchema", CardListJsonLd.build(cardsPage.content, cardsPage.totalElements))
 
         return "cards"

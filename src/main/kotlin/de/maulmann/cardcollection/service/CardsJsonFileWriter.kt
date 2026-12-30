@@ -15,7 +15,7 @@ object CardsJsonFileWriter {
         var tempFile: File? = null
         try {
             parent?.mkdirs()
-            tempFile = File.createTempFile("cards_", ".json.tmp", parent ?: File("."))
+            tempFile = File.createTempFile("${file.nameWithoutExtension}_", ".json.tmp", parent ?: File("."))
             tempFile.writeBytes(json)
             try {
                 Files.move(
@@ -28,7 +28,7 @@ object CardsJsonFileWriter {
                 // Fallback to non-atomic replace if atomic move is not supported across filesystem boundaries
                 Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
-            logger.info("Successfully synced cards.json [{} cards] to {}", cardCount, file.absolutePath)
+            logger.info("Successfully synced {} [{} cards] to {}", file.name, cardCount, file.absolutePath)
         } finally {
             tempFile?.let { Files.deleteIfExists(it.toPath()) }
         }

@@ -84,10 +84,10 @@ class DatabaseChangeEventListener internal constructor(
 
     private fun syncAndDump() {
         try {
-            val syncedFile = cardExportService.syncCardsJsonToStaticSite()
-            logger.info("Auto-sync completed successfully to {}", syncedFile.absolutePath)
+            val results = cardExportService.syncAllCollectionsToStaticSite()
+            logger.info("Auto-sync completed successfully ({} files, {} total cards)", results.size, results.sumOf { it.cardCount })
         } catch (e: Exception) {
-            logger.warn("Failed to auto-sync cards.json on DatabaseChangedEvent: {}", e.message)
+            logger.warn("Failed to auto-sync collection JSON files on DatabaseChangedEvent: {}", e.message)
         }
 
         try {

@@ -63,7 +63,27 @@
 </header>
 
 <aside class="filter-section" aria-label="Card Collection Filters">
+<nav class="collection-tabs" aria-label="Collection selector" th:if="${collections != null && !#lists.isEmpty(collections)}">
+    <a th:each="col : ${collections}"
+       th:href="${col.code == 'JUWAN_HOWARD'} ? @{/cards} : @{/cards(collection=${col.code})}"
+       th:class="'collection-tab' + (${selectedCollectionCode == col.code} ? ' active' : '')"
+       th:aria-current="${selectedCollectionCode == col.code} ? 'page' : null"
+       th:text="${col.displayName}"></a>
+    <a th:href="@{/cards(collection='ALL')}"
+       th:class="'collection-tab' + (${selectedCollectionCode == 'ALL'} ? ' active' : '')"
+       th:aria-current="${selectedCollectionCode == 'ALL'} ? 'page' : null">All Collections</a>
+</nav>
 <form th:action="@{/cards}" method="GET" class="filter-form" id="filterForm">
+    <div class="filter-group">
+        <label for="collectionSelectForm">Collection:</label>
+        <select id="collectionSelectForm" name="collection" class="styled-select">
+            <option th:each="col : ${collections}"
+                    th:value="${col.code == 'JUWAN_HOWARD'} ? '' : ${col.code}"
+                    th:text="${col.displayName}"
+                    th:selected="${selectedCollectionCode == col.code}"></option>
+            <option value="ALL" th:selected="${selectedCollectionCode == 'ALL'}">All Collections</option>
+        </select>
+    </div>
     <div class="filter-group">
         <label for="manufacturerSelectForm">Vendor/Manufacturer:</label>
         <select id="manufacturerSelectForm" name="manufacturerId" class="styled-select">
@@ -198,6 +218,9 @@
 <main id="main-content" aria-label="Trading Cards Collection Data" tabindex="-1">
     <div id="filterLoadingStatus" class="sr-only" aria-live="polite"></div>
 
+    <div th:if="${successMessage}" class="flash-banner flash-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="flash-banner flash-error" role="alert" th:text="${errorMessage}"></div>
+
     <!-- Active Filter Chips Ribbon -->
     <div class="filter-chips-ribbon" th:if="${activeFilterChips != null && not #lists.isEmpty(activeFilterChips)}" role="region" aria-label="Active Filters">
         <span class="filter-chips-label">Active Filters:</span>
@@ -215,14 +238,16 @@
     </div>
 
     <div class="export-toolbar" role="region" aria-label="Export and Tools Toolbar">
+        <a th:href="${selectedCollectionCode != null && selectedCollectionCode != 'JUWAN_HOWARD' && selectedCollectionCode != 'ALL'} ? @{/cards/new(collection=${selectedCollectionCode})} : @{/cards/new}"
+           class="btn btn-primary btn-add-card" title="Add a new card">+ Add Card</a>
         <span class="export-toolbar-label">Export:</span>
-        <a th:href="@{/export/csv}" class="export-btn" title="Download collection as CSV file">
+        <a th:href="${selectedCollectionCode != null && selectedCollectionCode != 'JUWAN_HOWARD'} ? @{/export/csv(collection=${selectedCollectionCode})} : @{/export/csv}" class="export-btn" title="Download collection as CSV file">
             <span aria-hidden="true">📄</span> CSV
         </a>
-        <a th:href="@{/export/json}" class="export-btn" title="Download collection as JSON file">
+        <a th:href="${selectedCollectionCode != null && selectedCollectionCode != 'JUWAN_HOWARD'} ? @{/export/json(collection=${selectedCollectionCode})} : @{/export/json}" class="export-btn" title="Download collection as JSON file">
             <span aria-hidden="true">📋</span> JSON
         </a>
-        <a th:href="@{/export/html}" class="export-btn" title="Download season HTML files as ZIP">
+        <a th:href="${selectedCollectionCode != null && selectedCollectionCode != 'JUWAN_HOWARD'} ? @{/export/html(collection=${selectedCollectionCode})} : @{/export/html}" class="export-btn" title="Download season HTML files as ZIP">
             <span aria-hidden="true">📦</span> HTML Zip
         </a>
         <button type="button" onclick="window.print()" class="export-btn" title="Print collector checklist">
@@ -254,6 +279,7 @@
                 <span th:unless="${column.isSortable}" th:text="${column.displayName}"></span>
             </th>
         </th:block>
+        <th scope="col">Actions</th>
     </tr>
     </thead>
     <tbody>
@@ -317,6 +343,15 @@
         <td>
             <span th:if="${card.grading != null}" class="serial-pill" th:text="${card.grading.grade}"></span>
             <span th:if="${card.grading == null}">-</span>
+        </td>
+        <td class="row-actions">
+            <a th:href="@{/cards/{id}/edit(id=${card.id})}" class="export-btn btn-row-action">Edit</a>
+            <form th:if="${card.collection != null && card.collection.isWantlist}"
+                  th:action="@{/cards/{id}/acquire(id=${card.id})}"
+                  method="POST"
+                  class="inline-action-form">
+                <button type="submit" class="btn-acquire" title="Move card from Wantlist to Juwan Howard Collection">Acquire</button>
+            </form>
         </td>
     </tr>
     </tbody>

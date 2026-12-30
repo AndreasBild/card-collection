@@ -42,7 +42,7 @@ class SecurityAndCacheIntegrationTest {
     fun `test cache manager registers domain-specific caches`() {
         assertThat(cacheManager).isInstanceOf(CaffeineCacheManager::class.java)
 
-        val referenceCaches = listOf("sports", "seasons", "manufacturers", "teams", "brands", "themes", "variants", "players", "filteredCards")
+        val referenceCaches = listOf("collections", "sports", "seasons", "manufacturers", "teams", "brands", "themes", "variants", "players", "filteredCards")
         for (name in referenceCaches) {
             val cache = cacheManager.getCache(name)
             assertThat(cache).isNotNull

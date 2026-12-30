@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param
 /** Shared fetch graph so every export query initialises exactly the same associations. */
 private const val CARD_DETAILS_SELECT = """
         SELECT DISTINCT c FROM Card c
+        LEFT JOIN FETCH c.collection
         LEFT JOIN FETCH c.season
         LEFT JOIN FETCH c.cardPlayers cp
         LEFT JOIN FETCH cp.player p
@@ -27,6 +28,23 @@ interface CardRepository : JpaRepository<Card, Long>, JpaSpecificationExecutor<C
 
     @org.springframework.data.jpa.repository.Query(CARD_DETAILS_SELECT + " ORDER BY c.id ASC")
     fun findAllWithDetails(): List<Card>
+
+    @org.springframework.data.jpa.repository.Query(
+        CARD_DETAILS_SELECT + " WHERE c.collection.id = :collectionId ORDER BY c.id ASC"
+    )
+    fun findAllWithDetailsByCollectionId(@Param("collectionId") collectionId: Long): List<Card>
+
+    @org.springframework.data.jpa.repository.Query(
+        CARD_DETAILS_SELECT + " WHERE c.collection.code = :collectionCode ORDER BY c.id ASC"
+    )
+    fun findAllWithDetailsByCollectionCode(@Param("collectionCode") collectionCode: String): List<Card>
+
+    @org.springframework.data.jpa.repository.Query(
+        CARD_DETAILS_SELECT + " WHERE c.id = :id"
+    )
+    fun findWithDetailsById(@Param("id") id: Long): Card?
+
+    fun countByCollectionCode(collectionCode: String): Long
 
     /** Graded cards that carry a certificate number; filtered in SQL instead of loading the whole collection. */
     @org.springframework.data.jpa.repository.Query(
