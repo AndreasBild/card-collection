@@ -1,6 +1,6 @@
-# 🃏 Basketball Trading Card Collection Engine
+# 🃏 Trading Card Collection Engine
 
-A high-performance **Spring Boot 4 / Kotlin 2 / MySQL** domain engine and inventory system for sports trading cards (specializing in the Juwan Howard Basketball Collection). This repository serves as the **Single Source of Truth (SSOT)** and export engine for downstream static catalog generators (such as [`card-collectionJava`](https://github.com/AndreasBild/card-collectionJava)).
+A high-performance **Spring Boot 4 / Kotlin 2 / MySQL** domain engine and inventory system for sports trading cards across 5 `collection_bucket` collections (`JUWAN_HOWARD`, `WANTLIST`, `BASEBALL`, `FLAWLESS`, and `PANINI`). This repository serves as the **Single Source of Truth (SSOT)** and multi-file export engine for downstream static catalog generators (such as [`card-collectionJava`](https://github.com/AndreasBild/card-collectionJava)).
 
 ---
 
@@ -42,28 +42,48 @@ Access the application web UI at `http://localhost:8080/cards`.
 
 ---
 
+## 🗂️ Collections, Card Management & CLI Runners
+
+### Web UI & API
+* **Browse & Filter:** `GET /cards` includes a collection selector defaulting to `JUWAN_HOWARD` (plus `WANTLIST`, `BASEBALL`, `FLAWLESS`, `PANINI`, and `ALL`), with collection-scoped `brands`, `themes`, and `variants` dropdowns.
+* **Create & Edit Cards:** `GET /cards/new`, `POST /cards`, `GET /cards/{id}/edit`, and `POST /cards/{id}/edit` manage cards in any collection bucket with cross-field grading validation and automatic Caffeine cache eviction.
+* **Acquire from Wantlist:** `POST /cards/{id}/acquire` (UI redirect) and `POST /api/cards/{id}/acquire` (JSON response) move a `WANTLIST` card into `JUWAN_HOWARD`.
+
+### Profile-Gated CLI Runners
+* **Secondary Collection Import (`@Profile("import")`):** `SecondaryCollectionImportRunner` idempotently imports `wantlist.json`, `baseball.json`, `flawless.json`, and `panini.json` from `import.json.dir` (default: `../card-collectionJava/content/json`).
+* **Multi-File Export (`@Profile("export")`):** `CollectionExportRunner` exports all 5 `collection_bucket` JSON files to the static site sync directory and exits.
+
+```bash
+# Example: run one-time idempotent import or multi-file export
+./mvnw spring-boot:run -Dspring-boot.run.profiles=import
+./mvnw spring-boot:run -Dspring-boot.run.profiles=export
+```
+
+---
+
 ## 📤 Export Pipelines & Static Site Sync
 
-The backend serves as the Master Database and provides high-performance export pipelines:
+The backend serves as the Master Database and provides high-performance export pipelines (all 5 bucket files: `cards.json`, `wantlist.json`, `baseball.json`, `flawless.json`, `panini.json`):
 
 | Endpoint | Content-Type | Format / Purpose |
 | :--- | :--- | :--- |
-| `GET /export/json` | `application/json` | Browser download of `cards.json` + **automatic background sync** to `../card-collectionJava/content/json/cards.json`. |
-| `GET/POST /export/json/sync` | `application/json` | Programmatic trigger to sync database records directly to the static site repository without triggering a browser download. |
-| `GET /export/csv` | `text/csv` | RFC 4180 compliant CSV export for spreadsheet analysis. |
-| `GET /export/html` | `application/zip` | Season-partitioned HTML collection archives generated via Java 27 Virtual Threads. |
+| `GET /export/json[?collection=CODE]` | `application/json` | Browser download of the requested bucket JSON (defaults to `cards.json`, or `all-cards.json` for `ALL`) + **automatic atomic sync** for individual buckets to the directory of `export.json.sync-path`. |
+| `GET/POST /export/json/sync` | `application/json` | Programmatic trigger to atomically sync **all 5 collection bucket JSON files** directly to the static site repository without triggering a browser download. |
+| `GET /export/csv[?collection=CODE]` | `text/csv` | RFC 4180 compliant CSV export (defaults to `JUWAN_HOWARD`; supports `collection=ALL` or any bucket code). |
+| `GET /export/html[?collection=CODE]` | `application/zip` | Season-partitioned HTML collection archives generated via Java 27 Virtual Threads. |
+| `GET/POST /export/grading-scans/download[?overwrite=false]` | `application/json` | Downloads grading slab scan images and returns a JSON download summary. |
 
 ### How to trigger the Static Site Sync:
 
 1. **Via Web UI or Browser:**
-   * Open `http://localhost:8080/export/json` (downloads `cards.json` and updates the static site generator simultaneously).
-   * Open `http://localhost:8080/export/json/sync` (updates the static site file and returns a JSON confirmation).
+   * Open `http://localhost:8080/export/json` (downloads `cards.json` and updates the static site generator simultaneously; pass `?collection=BASEBALL`, etc. for other buckets).
+   * Open `http://localhost:8080/export/json/sync` (atomically updates all 5 JSON files and returns a JSON `SyncStatusResponse` with per-file details).
 2. **Via Terminal / Build Pipeline:**
    ```bash
    curl -X POST http://localhost:8080/export/json/sync
    ```
 3. **Automatic External DB Change Detection & Live Backups:**
-   * When modifying records in Sequel Ace, DataGrip, or MySQL CLI, the backend automatically detects changes within ~30 seconds (default, configurable), evicts stale Caffeine caches, writes the updated `cards.json` to the static site project, and **automatically syncs `src/main/resources/sql/dump/Dump.sql` while creating a timestamped rolling backup in `backups/`**.
+   * When modifying records in Sequel Ace, DataGrip, or MySQL CLI, the backend automatically detects changes within ~30 seconds (default, configurable), evicts stale Caffeine caches, atomically writes **all 5 bucket JSON files** (`cards.json`, `wantlist.json`, `baseball.json`, `flawless.json`, `panini.json`) to the directory of `export.json.sync-path`, and **automatically syncs `src/main/resources/sql/dump/Dump.sql` while creating a timestamped rolling backup in `backups/`**.
    ```properties
    export.db-sync.enabled=true
    export.db-sync.polling-interval-ms=30000

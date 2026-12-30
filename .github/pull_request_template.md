@@ -32,8 +32,8 @@
 ---
 
 ## 📤 Export Interface Contract (card-collectionJava)
-- [ ] **DTO Contract Compatibility**: `CardJsonDto` field mappings and JSON serialization remain backward-compatible or versioned.
-- [ ] **Slug Stability**: Unique slug generation rules preserved (`toSlug` normalization and collision resolution).
+- [ ] **DTO Contract Compatibility**: All 21 `CardJsonDto` fields (18 core + `packOdds`, `gradingCertNumber`, `gradingUrl`) and JSON serialization remain backward-compatible or versioned across the 5-file bucket export (`cards.json`, `wantlist.json`, `baseball.json`, `flawless.json`, `panini.json`).
+- [ ] **Slug Stability**: Dual deterministic `toSlug` rules preserved (`JUWAN_HOWARD`/`WANTLIST` vs `BASEBALL`/`FLAWLESS`/`PANINI`) along with normalization and `-card<id>` collision resolution.
 - [ ] **CSV / HTML Integrity**: RFC 4180 escaping maintained; Virtual Thread batch rendering verified.
 
 ---
@@ -42,7 +42,7 @@
 - [ ] Local build and tests pass: `./mvnw clean test` (or `./mvnw clean verify`).
 - [ ] Unit & Integration tests added/updated for new business logic.
 - [ ] Virtual Thread concurrency and Caffeine cache TTL verified.
-- [ ] Static analysis / Linter / Qodana passed without critical warnings.
+- [ ] CI build & dependency review passed without errors.
 
 ---
 
