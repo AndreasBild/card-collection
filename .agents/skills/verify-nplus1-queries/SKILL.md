@@ -12,18 +12,22 @@ Use this skill when introducing or modifying repository queries, card filters, p
 1. **Explicit Fetch Joins in Repositories:**
    - Provide dedicated repository methods using `LEFT JOIN FETCH` (such as `findAllWithDetails()`) when details and relations are required for rendering or serialization.
 2. **Count Query Guarding in Dynamic Specifications:**
-   - In dynamic `Specification<Card>`, eager fetch joins MUST NOT be executed during pagination count queries.
+   - In dynamic `Specification<Card>`, filter to-many relations using `EXISTS` subqueries (avoiding duplicate rows and `DISTINCT`), and execute to-one fetch joins ONLY on entity selects — never on pagination count queries.
    - Guard root fetch operations with:
      ```kotlin
-     val resultType = query.resultType
-     if (resultType != Long::class.java && resultType != Long::class.javaObjectType && resultType.simpleName != "Long") {
-         root.fetch<Card, CardManufacturer>("manufacturer", JoinType.LEFT)
+     if (Card::class.java.isAssignableFrom(query.resultType)) {
+         root.fetch<Card, CollectionBucket>("collection", JoinType.LEFT)
+         root.fetch<Card, Season>("season", JoinType.LEFT)
+         root.fetch<Card, Variant>("variant", JoinType.LEFT)
+         root.fetch<Card, CardTheme>("theme", JoinType.LEFT)
          root.fetch<Card, CardBrand>("brand", JoinType.LEFT)
-         // ...
+         root.fetch<Card, CardManufacturer>("manufacturer", JoinType.LEFT)
+         root.fetch<Card, Grading>("grading", JoinType.LEFT)
      }
      ```
+   - To avoid in-memory pagination on `cardPlayers`, `CardService` initializes players, sports, and teams for each page via chunked `cardRepository.fetchPeopleByIds(ids)`.
 3. **Batch Sizing on Collections:**
-   - Annotate `@OneToMany` relationships (such as `cardPlayers` in `Card`) with Hibernate `@BatchSize(size = 20)` to eliminate N+1 queries if lazy associations are traversed.
+   - Annotate `@OneToMany` relationships (such as `cardPlayers` in `Card`) with Hibernate `@BatchSize(size = 100)` to eliminate N+1 queries if lazy associations are traversed.
 4. **Transactional Read Boundary:**
    - Never trigger lazy loading outside transactional boundaries. Always annotate read operations with `@Transactional(readOnly = true)`.
 

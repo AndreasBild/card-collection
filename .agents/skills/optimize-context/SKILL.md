@@ -14,7 +14,7 @@ Routine for keeping prompt overhead minimal, removing unused configs, ingesting 
 - **Deterministic Hooks (`.agents/hooks.json`):**
   - `SessionStart` (`./scripts/session-start.sh`): Inject live git branch and dirty-file summary once per session.
   - `PreToolUse` (`./scripts/pre-tool-guard.sh`): Enforce `main` edit/commit blocks, secret read/write/staging blocks, `git add .` blocks, and bounded reads on `Dump.sql`, `cards.json`, `backups/`, `*.zip`, and `*.sql.gz`.
-- **Dataset & Secret Isolation:** Keep `.geminiignore` aligned with `.gitignore` and never read `Dump.sql` (~173 KB), `cards.json` (~770 KB), or export archives in full.
+- **Dataset & Secret Isolation:** Keep `.geminiignore` aligned with `.gitignore` and never read `Dump.sql` (~226 KB), `cards.json` (~770 KB), or export archives in full.
 
 ## 2. Recursive Self-Improvement Loop (`/learn`)
 Trigger on user corrections, repeated command friction, or scheduled audits:
