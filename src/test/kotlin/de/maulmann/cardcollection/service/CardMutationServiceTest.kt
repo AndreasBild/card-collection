@@ -86,4 +86,44 @@ class CardMutationServiceTest {
         assertThatThrownBy { service.acquireFromWantlist(999L) }
             .isInstanceOf(NoSuchElementException::class.java)
     }
+
+    @Test
+    fun `createCard rejects partial grading input`() {
+        val juwan = CollectionBucket(id = 1L, code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        whenever(collectionBucketRepository.findById(1L)).thenReturn(Optional.of(juwan))
+        whenever(manufacturerRepository.findById(1L)).thenReturn(Optional.of(CardManufacturer(id = 1L, name = "Upper Deck")))
+        whenever(brandRepository.findById(1L)).thenReturn(Optional.of(CardBrand(id = 1L, name = "SPx")))
+        whenever(themeRepository.findById(1L)).thenReturn(Optional.of(CardTheme(id = 1L, name = "Base Set")))
+        whenever(variantRepository.findById(1L)).thenReturn(Optional.of(Variant(id = 1L, name = "Base")))
+        whenever(seasonRepository.findById(1L)).thenReturn(Optional.of(Season(id = 1L, name = "1999-00")))
+
+        val onlyCompany = de.maulmann.cardcollection.dto.CardFormDto(
+            collectionId = 1L, manufacturerId = 1L, brandId = 1L, themeId = 1L, variantId = 1L, seasonId = 1L,
+            gradingCompany = "PSA", grade = null
+        )
+        assertThatThrownBy { service.createCard(onlyCompany) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("Both grading company and grade must be provided together")
+
+        val onlyGrade = onlyCompany.copy(gradingCompany = null, grade = 9.0f)
+        assertThatThrownBy { service.createCard(onlyGrade) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessageContaining("Both grading company and grade must be provided together")
+    }
+
+    @Test
+    fun `getCardForm picks featured player deterministically on multi-player card`() {
+        val juwanBucket = CollectionBucket(id = 1L, code = CollectionBucket.CODE_JUWAN_HOWARD, displayName = "Juwan Howard Collection", exportFilename = "cards.json", isWantlist = false, sortOrder = 10)
+        val sport = Sport(id = 1L, name = "Basketball")
+        val other = Player(id = 2L, name = "Chris", surname = "Webber", sport = sport)
+        val juwan = Player(id = 1L, name = "Juwan", surname = "Howard", sport = sport)
+        val card = cardIn(juwanBucket)
+        card.cardPlayers.add(CardPlayer(CardPlayerId(card.id, other.id), card, other, null))
+        card.cardPlayers.add(CardPlayer(CardPlayerId(card.id, juwan.id), card, juwan, null))
+
+        whenever(cardRepository.findWithDetailsById(42L)).thenReturn(card)
+
+        val form = service.getCardForm(42L)
+        assertThat(form.playerId).isEqualTo(juwan.id)
+    }
 }

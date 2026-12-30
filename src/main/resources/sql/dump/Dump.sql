@@ -3829,7 +3829,8 @@ VALUES (1,'1','Initial schema','SQL','V1__Initial_schema.sql',-404127915,'root',
        (2,'2','initial data','SQL','V2__initial_data.sql',-1999483866,'root','2026-08-16 13:21:42',102,1),
        (3,'2','initial data','DELETE','V2__initial_data.sql',-1999483866,'root','2026-10-25 11:54:55',0,1),
        (4,'3','align card nullability and drop redundant indexes','SQL','V3__align_card_nullability_and_drop_redundant_indexes.sql',-1644852643,'root','2026-10-25 11:54:55',0,1),
-       (5,'4','add collection buckets','SQL','V4__add_collection_buckets.sql',350445646,'root','2026-12-30 14:44:37',143,1);
+       (5,'4','add collection buckets','SQL','V4__add_collection_buckets.sql',350445646,'root','2026-12-30 14:44:37',143,1),
+       (6,'5','update duplicate card for collection id','SQL','V5__update_duplicate_card_for_collection_id.sql',418115015,'root','2026-12-30 22:28:37',15,1);
 
 --
 -- Table structure for table `grading`
@@ -4355,4 +4356,4 @@ VALUES (1700,'10th Anniversary'),
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-30 15:46:41
+-- Dump completed on 2026-12-30 23:28:43

@@ -62,8 +62,22 @@ class CardController(
 
         val collections = referenceDataService.getAllCollections()
         val selectedCollection = collections.find { it.code.equals(selectedCollectionCode, ignoreCase = true) }
+        val facetCollection = selectedCollectionCode.takeUnless { it == "ALL" }
+        val pageTitle = when {
+            selectedCollectionCode == "ALL" -> "All Trading Card Collections"
+            selectedCollection != null && selectedCollection.code != CollectionBucket.CODE_JUWAN_HOWARD ->
+                selectedCollection.displayName
+            else -> "${FeaturedPlayer.name} Basketball Trading Card Collection"
+        }
+        val jsonLdCollectionName = when {
+            selectedCollectionCode == "ALL" -> "All Trading Card Collections"
+            selectedCollection != null && selectedCollection.code != CollectionBucket.CODE_JUWAN_HOWARD ->
+                selectedCollection.displayName
+            else -> null
+        }
 
         model.addAttribute("ownerName", FeaturedPlayer.name)
+        model.addAttribute("pageTitle", pageTitle)
         model.addAttribute("collections", collections)
         model.addAttribute("selectedCollectionCode", selectedCollectionCode)
         model.addAttribute("selectedCollection", selectedCollection)
@@ -81,13 +95,13 @@ class CardController(
 
         val lookups = FilterLookups(
             manufacturers = referenceDataService.getAllCardManufacturers(),
-            brands = referenceDataService.getAllBrands(),
-            themes = referenceDataService.getAllThemes(),
+            brands = referenceDataService.getAllBrands(collectionCode = facetCollection),
+            themes = referenceDataService.getAllThemes(collectionCode = facetCollection),
             sports = referenceDataService.getAllSports(),
             players = playerService.getPlayers(),
             teams = referenceDataService.getAllTeams(),
             seasons = referenceDataService.getAllSeasons(),
-            variants = referenceDataService.getAllVariants(),
+            variants = referenceDataService.getAllVariants(collectionCode = facetCollection),
             collections = collections
         )
 
@@ -102,7 +116,7 @@ class CardController(
         model.addAttribute("printRunRanges", PrintRunRange.entries.toTypedArray())
         model.addAttribute("gradingCompanies", GradingCompany.entries)
         model.addAttribute("activeFilterChips", ActiveFilterChips.build(linkFilter, lookups, size, sort))
-        model.addAttribute("jsonLdSchema", CardListJsonLd.build(cardsPage.content, cardsPage.totalElements))
+        model.addAttribute("jsonLdSchema", CardListJsonLd.build(cardsPage.content, cardsPage.totalElements, jsonLdCollectionName))
 
         return "cards"
     }

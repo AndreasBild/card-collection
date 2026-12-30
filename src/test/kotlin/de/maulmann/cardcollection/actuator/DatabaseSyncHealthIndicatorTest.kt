@@ -1,5 +1,7 @@
 package de.maulmann.cardcollection.actuator
 
+import de.maulmann.cardcollection.model.CollectionBucket
+import de.maulmann.cardcollection.repository.CollectionBucketRepository
 import de.maulmann.cardcollection.service.DatabaseChangeDetectorService
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -44,5 +46,29 @@ class DatabaseSyncHealthIndicatorTest {
         assertEquals(0L, health.details["fileSizeBytes"])
         assertEquals("N/A", health.details["lastSignature"])
         assertEquals("N/A", health.details["lastSyncTimestamp"])
+    }
+
+    @Test
+    fun `health should expose per-bucket file details when collectionBucketRepository is provided`(@TempDir tempDir: File) {
+        File(tempDir, "cards.json").writeText("[]")
+        File(tempDir, "wantlist.json").writeText("[{}]")
+        val bucketRepo: CollectionBucketRepository = mock()
+        whenever(bucketRepo.findAllByOrderBySortOrderAscIdAsc()).thenReturn(
+            listOf(
+                CollectionBucket(id = 1L, code = "JUWAN_HOWARD", displayName = "Juwan", exportFilename = "cards.json", sortOrder = 10),
+                CollectionBucket(id = 2L, code = "WANTLIST", displayName = "Wantlist", exportFilename = "wantlist.json", isWantlist = true, sortOrder = 20)
+            )
+        )
+
+        val indicator = DatabaseSyncHealthIndicator(File(tempDir, "cards.json").absolutePath, null, bucketRepo)
+        val health = indicator.health()
+
+        @Suppress("UNCHECKED_CAST")
+        val files = health.details["files"] as? List<Map<String, Any>>
+        assertNotNull(files)
+        assertEquals(2, files.size)
+        assertEquals("cards.json", files[0]["filename"])
+        assertEquals(true, files[0]["exists"])
+        assertEquals(4L, files[1]["fileSizeBytes"])
     }
 }

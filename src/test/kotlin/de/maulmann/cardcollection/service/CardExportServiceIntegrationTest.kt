@@ -2,6 +2,7 @@ package de.maulmann.cardcollection.service
 
 import de.maulmann.cardcollection.model.*
 import de.maulmann.cardcollection.repository.CardRepository
+import de.maulmann.cardcollection.repository.CollectionBucketRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -29,6 +30,9 @@ class CardExportServiceIntegrationTest {
 
     @Autowired
     private lateinit var cardRepository: CardRepository
+
+    @Autowired
+    private lateinit var collectionBucketRepository: CollectionBucketRepository
 
     @Autowired
     private lateinit var transactionManager: PlatformTransactionManager
@@ -83,7 +87,7 @@ class CardExportServiceIntegrationTest {
     @Test
     fun `export maps all relations without an active transaction`() {
         assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse()
-        val service = CardExportService(cardRepository)
+        val service = CardExportService(cardRepository, collectionBucketRepository)
 
         val dtos = service.exportAllCardsToJsonDtos()
 
@@ -102,7 +106,7 @@ class CardExportServiceIntegrationTest {
 
     @Test
     fun `csv and json streaming work without an active transaction`() {
-        val service = CardExportService(cardRepository)
+        val service = CardExportService(cardRepository, collectionBucketRepository)
 
         val csv = ByteArrayOutputStream().also { service.writeCardsCsv(it) }.toString(Charsets.UTF_8)
         val json = ByteArrayOutputStream().also { service.writeCardsJson(it, null) }.toString(Charsets.UTF_8)

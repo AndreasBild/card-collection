@@ -55,4 +55,9 @@ data class CardFormDto(
 
     @field:Size(max = 64, message = "Grading certificate number must be at most 64 characters")
     var gradingCertNumber: String? = null
-)
+) {
+    @get:jakarta.validation.constraints.AssertTrue(message = "Both grading company and grade must be provided together")
+    val isGradingConsistent: Boolean
+        get() = (gradingCompany.isNullOrBlank() && grade == null) ||
+            (!gradingCompany.isNullOrBlank() && grade != null)
+}

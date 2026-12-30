@@ -107,4 +107,11 @@ class HtmlExportServiceTest {
         assertTrue(htmlContent.contains("<td>Base Set</td>"))
         assertTrue(htmlContent.contains("PSA 9"))
     }
+
+    @Test
+    fun `buildSeasonHtml uses custom collection title when provided`() {
+        val html = htmlExportService.buildSeasonHtml(emptyList(), "Baseball Collection")
+        assertTrue(html.contains("<title>Baseball Collection - Export</title>"))
+        assertTrue(html.contains("<h2>Baseball Collection [Total: 0]</h2>"))
+    }
 }

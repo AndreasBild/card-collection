@@ -77,4 +77,14 @@ class FilterDataControllerTest {
             .andExpect(jsonPath("$[1].id").value(2))
             .andExpect(jsonPath("$[1].name").value("Gold /10"))
     }
+
+    @Test
+    fun `filter endpoints forward collection parameter when provided`() {
+        val brands = listOf(CardBrand(id = 1L, name = "Exquisite"))
+        `when`(referenceDataService.getAllBrands(null, "FLAWLESS")).thenReturn(brands)
+
+        mockMvc.perform(get("/api/filters/brands").param("collection", "FLAWLESS"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].name").value("Exquisite"))
+    }
 }

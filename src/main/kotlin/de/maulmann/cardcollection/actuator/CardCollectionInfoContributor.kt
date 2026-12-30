@@ -18,10 +18,13 @@ class CardCollectionInfoContributor(
     override fun contribute(builder: Info.Builder) {
         val totalCards = cardRepository.count()
         val totalPlayers = playerRepository.count()
+        val cardsByCollection = cardRepository.countCardsByCollection()
+            .associate { it.code to it.cardCount }
 
         val collectionStats = mapOf(
             "totalCards" to totalCards,
             "totalPlayers" to totalPlayers,
+            "cardsByCollection" to cardsByCollection,
             "syncPath" to syncPath
         )
 

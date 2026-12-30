@@ -46,6 +46,19 @@ interface CardRepository : JpaRepository<Card, Long>, JpaSpecificationExecutor<C
 
     fun countByCollectionCode(collectionCode: String): Long
 
+    interface CollectionCardCount {
+        val code: String
+        val cardCount: Long
+    }
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT c.collection.code AS code, COUNT(c) AS cardCount
+        FROM Card c
+        GROUP BY c.collection.code, c.collection.sortOrder
+        ORDER BY c.collection.sortOrder ASC
+    """)
+    fun countCardsByCollection(): List<CollectionCardCount>
+
     /** Graded cards that carry a certificate number; filtered in SQL instead of loading the whole collection. */
     @org.springframework.data.jpa.repository.Query(
         CARD_DETAILS_SELECT + """
@@ -115,5 +128,56 @@ interface CardRepository : JpaRepository<Card, Long>, JpaSpecificationExecutor<C
         @Param("manufacturerId") manufacturerId: Long?,
         @Param("brandId") brandId: Long?,
         @Param("themeId") themeId: Long?
+    ): List<Variant>
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT b FROM CardBrand b
+        WHERE EXISTS (
+            SELECT 1 FROM Card c
+            WHERE c.brand = b
+              AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
+              AND (:collectionCode IS NULL OR c.collection.code = :collectionCode)
+        )
+        ORDER BY b.name ASC
+    """)
+    fun findDistinctBrandsByFilter(
+        @Param("manufacturerId") manufacturerId: Long?,
+        @Param("collectionCode") collectionCode: String?
+    ): List<CardBrand>
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT t FROM CardTheme t
+        WHERE EXISTS (
+            SELECT 1 FROM Card c
+            WHERE c.theme = t
+              AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
+              AND (:brandId IS NULL OR c.brand.id = :brandId)
+              AND (:collectionCode IS NULL OR c.collection.code = :collectionCode)
+        )
+        ORDER BY t.name ASC
+    """)
+    fun findDistinctThemesByFilter(
+        @Param("manufacturerId") manufacturerId: Long?,
+        @Param("brandId") brandId: Long?,
+        @Param("collectionCode") collectionCode: String?
+    ): List<CardTheme>
+
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT v FROM Variant v
+        WHERE EXISTS (
+            SELECT 1 FROM Card c
+            WHERE c.variant = v
+              AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
+              AND (:brandId IS NULL OR c.brand.id = :brandId)
+              AND (:themeId IS NULL OR c.theme.id = :themeId)
+              AND (:collectionCode IS NULL OR c.collection.code = :collectionCode)
+        )
+        ORDER BY v.name ASC
+    """)
+    fun findDistinctVariantsByFilterAndCollection(
+        @Param("manufacturerId") manufacturerId: Long?,
+        @Param("brandId") brandId: Long?,
+        @Param("themeId") themeId: Long?,
+        @Param("collectionCode") collectionCode: String?
     ): List<Variant>
 }

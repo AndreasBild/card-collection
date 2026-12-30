@@ -31,7 +31,7 @@ class CardMutationService(
     fun getCardForm(cardId: Long): CardFormDto {
         val card = cardRepository.findWithDetailsById(cardId)
             ?: throw NoSuchElementException("Card not found with id=$cardId")
-        val primaryCardPlayer = card.cardPlayers.firstOrNull()
+        val primaryCardPlayer = card.primaryCardPlayer()
         return CardFormDto(
             id = card.id,
             collectionId = card.collection?.id,
@@ -165,8 +165,11 @@ class CardMutationService(
     }
 
     private fun buildGrading(companyRaw: String?, grade: Float?): Grading? {
-        val companyName = companyRaw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        if (grade == null) return null
+        val companyName = companyRaw?.trim()?.takeIf { it.isNotEmpty() }
+        if (companyName == null && grade == null) return null
+        if (companyName == null || grade == null) {
+            throw IllegalArgumentException("Both grading company and grade must be provided together")
+        }
         require(grade in 6.0f..10.0f) { "Grade must be between 6.0 and 10.0" }
         val company = GradingCompany.entries.firstOrNull { it.name.equals(companyName, ignoreCase = true) }
             ?: throw IllegalArgumentException("Unsupported grading company: $companyName")

@@ -1,5 +1,6 @@
 package de.maulmann.cardcollection.actuator
 
+import de.maulmann.cardcollection.repository.CollectionBucketRepository
 import de.maulmann.cardcollection.service.DatabaseChangeDetectorService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
@@ -13,7 +14,9 @@ class DatabaseSyncHealthIndicator(
     @param:Value("\${export.json.sync-path:../card-collectionJava/content/json/cards.json}")
     private val syncPath: String,
     @param:Autowired(required = false)
-    private val changeDetectorService: DatabaseChangeDetectorService?
+    private val changeDetectorService: DatabaseChangeDetectorService?,
+    @param:Autowired(required = false)
+    private val collectionBucketRepository: CollectionBucketRepository? = null
 ) : HealthIndicator {
 
     override fun health(): Health {
@@ -31,6 +34,21 @@ class DatabaseSyncHealthIndicator(
             .withDetail("fileSizeBytes", if (targetFile.exists()) targetFile.length() else 0L)
             .withDetail("lastSignature", changeDetectorService?.getCurrentSignature() ?: "N/A")
             .withDetail("lastSyncTimestamp", changeDetectorService?.getLastSyncTimestamp()?.toString() ?: "N/A")
+
+        val buckets = collectionBucketRepository?.findAllByOrderBySortOrderAscIdAsc().orEmpty()
+        if (buckets.isNotEmpty()) {
+            val syncDir = parentDir ?: File(".")
+            val fileDetails = buckets.map { bucket ->
+                val file = File(syncDir, bucket.exportFilename)
+                mapOf(
+                    "code" to bucket.code,
+                    "filename" to bucket.exportFilename,
+                    "exists" to file.exists(),
+                    "fileSizeBytes" to if (file.exists()) file.length() else 0L
+                )
+            }
+            builder.withDetail("files", fileDetails)
+        }
 
         return builder.build()
     }

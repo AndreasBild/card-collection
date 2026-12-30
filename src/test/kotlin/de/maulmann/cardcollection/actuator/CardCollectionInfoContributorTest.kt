@@ -18,6 +18,11 @@ class CardCollectionInfoContributorTest {
     fun `contribute should expose card and player counts and sync path`() {
         whenever(cardRepository.count()).thenReturn(1420L)
         whenever(playerRepository.count()).thenReturn(15L)
+        val bucketCount = object : CardRepository.CollectionCardCount {
+            override val code = "JUWAN_HOWARD"
+            override val cardCount = 1420L
+        }
+        whenever(cardRepository.countCardsByCollection()).thenReturn(listOf(bucketCount))
 
         val contributor = CardCollectionInfoContributor(
             cardRepository = cardRepository,
@@ -34,6 +39,7 @@ class CardCollectionInfoContributorTest {
         assertNotNull(stats)
         assertEquals(1420L, stats["totalCards"])
         assertEquals(15L, stats["totalPlayers"])
+        assertEquals(mapOf("JUWAN_HOWARD" to 1420L), stats["cardsByCollection"])
         assertEquals("/path/to/cards.json", stats["syncPath"])
     }
 }
