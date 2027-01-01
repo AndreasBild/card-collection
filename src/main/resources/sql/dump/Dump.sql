@@ -1543,7 +1543,7 @@ VALUES (10,NULL,NULL,0,'278',30,1,100,_binary '',_binary '\0',_binary '\0',NULL
        (202100,NULL,NULL,0,'5',30,302,100,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,6,6070,1),
        (202101,150,NULL,0,'89',30,5,2770,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,1,1110,2),
        (202102,1,NULL,0,'76',30,5,2780,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,1,1070,2),
-       (202103,50,NULL,0,'4',30,5,1340,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,3,3450,2),
+       (202103,50,NULL,44,'4',30,5,1340,_binary '\0',_binary '\0',_binary '\0',37,'178460221',3,3450,2),
        (202104,150,NULL,0,'125',30,5,1330,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,3,3460,2),
        (202105,25,NULL,0,'125',30,5,1350,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,3,3460,2),
        (202106,1,NULL,1,'122X',30,6,2790,_binary '\0',_binary '\0',_binary '\0',NULL,NULL,3,3350,2),
@@ -1580,13 +1580,13 @@ VALUES (10,NULL,NULL,0,'278',30,1,100,_binary '',_binary '\0',_binary '\0',NULL
        (202137,50,NULL,28,'FLAW-RS',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
        (202138,50,NULL,20,'FLAW-TM',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
        (202139,50,NULL,46,'FLAW-VC',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202140,NULL,NULL,0,'FLAW-AH',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202141,NULL,NULL,0,'FLAW-KB',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202142,NULL,NULL,0,'FLAW-KD',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202143,NULL,NULL,0,'FLAW-LB',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202144,NULL,NULL,0,'FLAW-MK',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202145,NULL,NULL,0,'FLAW-OR',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
-       (202146,NULL,NULL,0,'FLAW-RB',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,4),
+       (202140,50,NULL,0,'FLAW-AH',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
+       (202141,24,NULL,0,'FLAW-KB',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
+       (202142,50,NULL,0,'FLAW-KD',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
+       (202143,23,NULL,0,'FLAW-LB',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
+       (202144,25,NULL,0,'FLAW-MK',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
+       (202145,25,NULL,0,'FLAW-OR',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
+       (202146,25,NULL,0,'FLAW-RB',11720,305,1900,_binary '\0',_binary '\0',_binary '',NULL,NULL,1,9020,2),
        (202147,15,NULL,12,'2',120,19,460,_binary '\0',_binary '\0',_binary '',NULL,NULL,5,5150,5),
        (202148,15,NULL,4,'44',120,19,460,_binary '\0',_binary '\0',_binary '',NULL,NULL,5,5150,5),
        (202149,10,NULL,3,'47',120,19,380,_binary '\0',_binary '\0',_binary '',NULL,NULL,5,5150,5),
@@ -3845,7 +3845,7 @@ CREATE TABLE `grading` (
   `grading_company` varchar(255) NOT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `check_grade_range` CHECK (((`grade` >= 6.0) and (`grade` <= 10.0)))
-) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -3865,7 +3865,8 @@ VALUES (4,7,'PSA'),
        (30,7,'MBA'),
        (32,8,'MBA'),
        (34,9,'MBA'),
-       (36,10,'MBA');
+       (36,10,'MBA'),
+       (37,6,'PSA');
 
 --
 -- Table structure for table `player`
@@ -4356,4 +4357,4 @@ VALUES (1700,'10th Anniversary'),
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-30 23:28:43
+-- Dump completed on 2026-12-31  0:18:20
