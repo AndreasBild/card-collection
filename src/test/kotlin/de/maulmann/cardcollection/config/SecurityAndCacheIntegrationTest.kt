@@ -1,10 +1,12 @@
 package de.maulmann.cardcollection.config
 
+import de.maulmann.cardcollection.service.ReferenceDataService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.cache.CacheManager
+import org.springframework.cache.caffeine.CaffeineCache
 import org.springframework.cache.caffeine.CaffeineCacheManager
 import org.springframework.mock.web.MockFilterChain
 import org.springframework.mock.web.MockHttpServletRequest
@@ -21,6 +23,9 @@ class SecurityAndCacheIntegrationTest {
 
     @Autowired
     private lateinit var exportRateLimiter: ExportRateLimiter
+
+    @Autowired
+    private lateinit var referenceDataService: ReferenceDataService
 
     @Test
     fun `test security headers are correctly applied`() {
@@ -58,5 +63,20 @@ class SecurityAndCacheIntegrationTest {
         exportRateLimiter.doFilter(request, response, filterChain)
 
         assertThat(response.status).isEqualTo(200)
+    }
+
+    @Test
+    fun `test brands cache shares normalized keys across case whitespace ALL blank and null`() {
+        val brandsCache = cacheManager.getCache("brands") as CaffeineCache
+        brandsCache.clear()
+
+        referenceDataService.getAllBrands(collectionCode = "juwan_howard")
+        referenceDataService.getAllBrands(collectionCode = " JUWAN_HOWARD ")
+        assertThat(brandsCache.nativeCache.estimatedSize()).isEqualTo(1L)
+
+        referenceDataService.getAllBrands(collectionCode = "ALL")
+        referenceDataService.getAllBrands(collectionCode = "")
+        referenceDataService.getAllBrands(collectionCode = null)
+        assertThat(brandsCache.nativeCache.estimatedSize()).isEqualTo(2L)
     }
 }

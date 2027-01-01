@@ -10,12 +10,13 @@ build/
 # IDE & Editor Metadata
 .idea/
 .vscode/
-.qodana/
 *.iml
 *.ipr
 *.iws
 .DS_Store
 **/.DS_Store
+__pycache__/
+*.pyc
 
 # Temporary Export Dumps & Backups
 *.zip
@@ -23,6 +24,7 @@ build/
 *.json.tmp
 *.sql.gz
 backups/
+gradingImages/
 cards.json
 content/
 server.log

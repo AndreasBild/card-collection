@@ -44,7 +44,7 @@ class DatabaseChangeDetectorServiceTest {
         service.init()
 
         assertEquals(dummySig, service.getCurrentSignature())
-        verify(cardExportService, never()).syncCardsJsonToStaticSite()
+        verify(cardExportService, never()).syncAllCollectionsToStaticSite()
     }
 
     @Test
@@ -115,6 +115,6 @@ class DatabaseChangeDetectorServiceTest {
 
         assertFalse(changed)
         verify(eventPublisher, never()).publishEvent(any())
-        verify(cardExportService, never()).syncCardsJsonToStaticSite()
+        verify(cardExportService, never()).syncAllCollectionsToStaticSite()
     }
 }

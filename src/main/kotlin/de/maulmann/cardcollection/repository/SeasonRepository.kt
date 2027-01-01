@@ -7,5 +7,4 @@ import org.springframework.stereotype.Repository
 @Repository // Optional, but good practice
 interface SeasonRepository : JpaRepository<Season, Long> {
     fun findAllByOrderByNameAsc(): List<Season>
-    fun findByNameIgnoreCase(name: String): Season?
 }

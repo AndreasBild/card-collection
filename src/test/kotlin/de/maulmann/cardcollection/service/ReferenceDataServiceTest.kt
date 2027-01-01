@@ -49,7 +49,7 @@ class ReferenceDataServiceTest {
     @Test
     fun `getAllBrands with and without manufacturerId`() {
         val brand = CardBrand(id = 1L, name = "Prizm")
-        whenever(cardRepository.findDistinctBrandsByManufacturerId(1L)).thenReturn(listOf(brand))
+        whenever(cardRepository.findDistinctBrandsByFilter(1L, null)).thenReturn(listOf(brand))
         whenever(cardBrandRepository.findAllByOrderByNameAsc()).thenReturn(listOf(brand))
 
         val filteredBrands = referenceDataService.getAllBrands(1L)
@@ -62,7 +62,7 @@ class ReferenceDataServiceTest {
     @Test
     fun `getAllThemes with and without filter parameters`() {
         val theme = CardTheme(id = 1L, name = "Base")
-        whenever(cardRepository.findDistinctThemesByManufacturerIdAndBrandId(1L, 2L)).thenReturn(listOf(theme))
+        whenever(cardRepository.findDistinctThemesByFilter(1L, 2L, null)).thenReturn(listOf(theme))
         whenever(cardThemeRepository.findAllByOrderByNameAsc()).thenReturn(listOf(theme))
 
         val filteredThemes = referenceDataService.getAllThemes(1L, 2L)
@@ -75,13 +75,39 @@ class ReferenceDataServiceTest {
     @Test
     fun `getAllVariants with and without filter parameters`() {
         val variant = Variant(id = 1L, name = "Gold")
-        whenever(cardRepository.findDistinctVariantsByFilter(1L, 2L, 3L)).thenReturn(listOf(variant))
-        whenever(variantRepository.findAll()).thenReturn(listOf(variant))
+        whenever(cardRepository.findDistinctVariantsByFilter(1L, 2L, 3L, null)).thenReturn(listOf(variant))
+        whenever(variantRepository.findAllByOrderByNameAsc()).thenReturn(listOf(variant))
 
         val filteredVariants = referenceDataService.getAllVariants(1L, 2L, 3L)
         assertThat(filteredVariants).hasSize(1)
 
         val allVariants = referenceDataService.getAllVariants(null, null, null)
         assertThat(allVariants).hasSize(1)
+    }
+
+    @Test
+    fun `normalizeCollectionCode canonicalizes case whitespace ALL and blanks`() {
+        assertThat(referenceDataService.normalizeCollectionCode(null)).isNull()
+        assertThat(referenceDataService.normalizeCollectionCode("")).isNull()
+        assertThat(referenceDataService.normalizeCollectionCode("   ")).isNull()
+        assertThat(referenceDataService.normalizeCollectionCode("ALL")).isNull()
+        assertThat(referenceDataService.normalizeCollectionCode(" all ")).isNull()
+        assertThat(referenceDataService.normalizeCollectionCode(" juwan_howard ")).isEqualTo("JUWAN_HOWARD")
+        assertThat(referenceDataService.normalizeCollectionCode("Baseball")).isEqualTo("BASEBALL")
+    }
+
+    @Test
+    fun `getAllSports getAllTeams and getAllCardManufacturers return sorted results`() {
+        val sport = Sport(id = 1L, name = "Basketball")
+        val team = Team(id = 1L, name = "Washington Bullets")
+        val manufacturer = CardManufacturer(id = 1L, name = "Upper Deck")
+
+        whenever(sportRepository.findAllByOrderByNameAsc()).thenReturn(listOf(sport))
+        whenever(teamRepository.findAllByOrderByNameAsc()).thenReturn(listOf(team))
+        whenever(cardManufacturerRepository.findAllByOrderByNameAsc()).thenReturn(listOf(manufacturer))
+
+        assertThat(referenceDataService.getAllSports()).containsExactly(sport)
+        assertThat(referenceDataService.getAllTeams()).containsExactly(team)
+        assertThat(referenceDataService.getAllCardManufacturers()).containsExactly(manufacturer)
     }
 }

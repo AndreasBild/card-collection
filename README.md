@@ -42,20 +42,18 @@ Access the application web UI at `http://localhost:8080/cards`.
 
 ---
 
-## 🗂️ Collections, Card Management & CLI Runners
+## 🗂️ Collections, Card Management & CLI Runner
 
 ### Web UI & API
 * **Browse & Filter:** `GET /cards` includes a collection selector defaulting to `JUWAN_HOWARD` (plus `WANTLIST`, `BASEBALL`, `FLAWLESS`, `PANINI`, and `ALL`), with collection-scoped `brands`, `themes`, and `variants` dropdowns.
 * **Create & Edit Cards:** `GET /cards/new`, `POST /cards`, `GET /cards/{id}/edit`, and `POST /cards/{id}/edit` manage cards in any collection bucket with cross-field grading validation and automatic Caffeine cache eviction.
 * **Acquire from Wantlist:** `POST /cards/{id}/acquire` (UI redirect) and `POST /api/cards/{id}/acquire` (JSON response) move a `WANTLIST` card into `JUWAN_HOWARD`.
 
-### Profile-Gated CLI Runners
-* **Secondary Collection Import (`@Profile("import")`):** `SecondaryCollectionImportRunner` idempotently imports `wantlist.json`, `baseball.json`, `flawless.json`, and `panini.json` from `import.json.dir` (default: `../card-collectionJava/content/json`).
+### Profile-Gated CLI Runner
 * **Multi-File Export (`@Profile("export")`):** `CollectionExportRunner` exports all 5 `collection_bucket` JSON files to the static site sync directory and exits.
 
 ```bash
-# Example: run one-time idempotent import or multi-file export
-./mvnw spring-boot:run -Dspring-boot.run.profiles=import
+# Example: run multi-file export
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=export
 ```
 

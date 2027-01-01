@@ -13,7 +13,7 @@ Use this skill when modifying or adding database schema migrations (`src/main/re
    - Migration scripts in `src/main/resources/db/migration/` are strictly immutable once merged. Never modify or delete an existing migration file.
    - Incremental changes must follow `V<version>__<descriptive_name>.sql` or `V<timestamp>__<descriptive_name>.sql` (e.g. `V20260823120000__add_card_provenance_index.sql`).
 2. **Normalization (3NF) & Foreign Key Topology:**
-   - Core domain entities (`collection_bucket`, `sport`, `card_manufacturer`, `card_brand`, `card_theme`, `variant`, `season`, `grading`, `team`, `player`) must remain cleanly normalized. Note that `card_brand`, `card_theme`, and `variant` lack `AUTO_INCREMENT` in MySQL; new IDs are allocated in steps of 10 via `ReferenceEntityResolver`.
+   - Core domain entities (`collection_bucket`, `sport`, `card_manufacturer`, `card_brand`, `card_theme`, `variant`, `season`, `grading`, `team`, `player`) must remain cleanly normalized. Note that `card_brand`, `card_theme`, and `variant` lack `AUTO_INCREMENT` in MySQL; new IDs are allocated in steps of 10.
    - Bridge tables (such as `card_player`) must declare composite primary keys `(card_id, player_id)`.
    - Explicit FK actions:
      - `card_player -> card`: `ON DELETE CASCADE`

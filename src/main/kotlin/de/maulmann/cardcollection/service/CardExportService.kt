@@ -175,16 +175,6 @@ class CardExportService @Autowired constructor(
         }
     }
 
-    fun syncCardsJsonToStaticSite(dtos: List<CardJsonDto>? = null): File {
-        return syncCardsJsonToStaticSite(File(syncPath), dtos)
-    }
-
-    fun syncCardsJsonToStaticSite(targetFile: File, dtos: List<CardJsonDto>? = null): File {
-        val resolvedDtos = dtos ?: exportAllCardsToJsonDtos()
-        syncDtosToFile(resolvedDtos, targetFile)
-        return targetFile
-    }
-
     fun syncAllCollectionsToStaticSite(): List<BucketExportResult> =
         syncAllCollectionsToStaticSite(syncDirectory)
 
