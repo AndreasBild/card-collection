@@ -52,10 +52,11 @@ out/
 .vscode/
 
 ### AI Agents, Analysis & Scratch ###
-.qodana/
 *.log
 *.tmp
 scratch/
+__pycache__/
+*.pyc
 
 ### Temporary Export Dumps & Backups ###
 *.zip
@@ -63,6 +64,7 @@ scratch/
 *.json.tmp
 *.sql.gz
 backups/
+gradingImages/
 
 ### Environment & Secrets (Local Overrides Only) ###
 .env

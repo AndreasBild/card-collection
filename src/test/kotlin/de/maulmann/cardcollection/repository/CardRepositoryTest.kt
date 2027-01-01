@@ -98,28 +98,28 @@ class CardRepositoryTest {
     }
 
     @Test
-    fun `test findDistinctBrandsByManufacturerId`() {
-        val brandsPan = cardRepository.findDistinctBrandsByManufacturerId(pan.id)
+    fun `test findDistinctBrandsByFilter`() {
+        val brandsPan = cardRepository.findDistinctBrandsByFilter(pan.id, null)
         assertThat(brandsPan).hasSize(1)
         assertThat(brandsPan[0].name).isEqualTo("Prizm")
 
-        val allBrands = cardRepository.findDistinctBrandsByManufacturerId(null)
+        val allBrands = cardRepository.findDistinctBrandsByFilter(null, null)
         assertThat(allBrands).hasSize(2)
     }
 
     @Test
-    fun `test findDistinctThemesByManufacturerIdAndBrandId`() {
-        val themes = cardRepository.findDistinctThemesByManufacturerIdAndBrandId(pan.id, prizm.id)
+    fun `test findDistinctThemesByFilter`() {
+        val themes = cardRepository.findDistinctThemesByFilter(pan.id, prizm.id, null)
         assertThat(themes).hasSize(1)
         assertThat(themes[0].name).isEqualTo("Silver Prizm")
 
-        val allThemes = cardRepository.findDistinctThemesByManufacturerIdAndBrandId(null, null)
+        val allThemes = cardRepository.findDistinctThemesByFilter(null, null, null)
         assertThat(allThemes).hasSize(2)
     }
 
     @Test
     fun `test findDistinctVariantsByFilter`() {
-        val variants = cardRepository.findDistinctVariantsByFilter(pan.id, prizm.id, silverTheme.id)
+        val variants = cardRepository.findDistinctVariantsByFilter(pan.id, prizm.id, silverTheme.id, null)
         assertThat(variants).hasSize(1)
         assertThat(variants[0].name).isEqualTo("Gold /10")
     }
@@ -160,11 +160,11 @@ class CardRepositoryTest {
         entityManager.persist(Variant(name = "Unused Variant"))
         entityManager.flush()
 
-        assertThat(cardRepository.findDistinctBrandsByManufacturerId(null).map { it.name })
+        assertThat(cardRepository.findDistinctBrandsByFilter(null, null).map { it.name })
             .containsExactly("Prizm", "SPx")
-        assertThat(cardRepository.findDistinctThemesByManufacturerIdAndBrandId(null, null).map { it.name })
+        assertThat(cardRepository.findDistinctThemesByFilter(null, null, null).map { it.name })
             .containsExactly("Base Set", "Silver Prizm")
-        assertThat(cardRepository.findDistinctVariantsByFilter(null, null, null).map { it.name })
+        assertThat(cardRepository.findDistinctVariantsByFilter(null, null, null, null).map { it.name })
             .containsExactly("Base", "Gold /10")
     }
 
@@ -198,7 +198,7 @@ class CardRepositoryTest {
             .containsExactly("SPx")
         assertThat(cardRepository.findDistinctThemesByFilter(null, null, CollectionBucket.CODE_JUWAN_HOWARD).map { it.name })
             .containsExactly("Silver Prizm")
-        assertThat(cardRepository.findDistinctVariantsByFilterAndCollection(null, null, null, CollectionBucket.CODE_WANTLIST).map { it.name })
+        assertThat(cardRepository.findDistinctVariantsByFilter(null, null, null, CollectionBucket.CODE_WANTLIST).map { it.name })
             .containsExactly("Base")
 
         val counts = cardRepository.countCardsByCollection().associate { it.code to it.cardCount }

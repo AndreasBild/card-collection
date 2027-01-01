@@ -123,7 +123,8 @@ def main():
         "--create-options",
         "--quick",
         "--extended-insert",
-        "--set-charset"
+        "--set-charset",
+        "--routines"
     ])
 
     res = subprocess.run(cmd, capture_output=True, text=True)

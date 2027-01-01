@@ -26,39 +26,33 @@ class ReferenceDataService(
         return collectionBucketRepository.findAllByOrderBySortOrderAscIdAsc()
     }
 
-    @Cacheable("brands")
+    @Cacheable("brands", key = "{#manufacturerId, #root.target.normalizeCollectionCode(#collectionCode)}")
     fun getAllBrands(manufacturerId: Long? = null, collectionCode: String? = null): List<CardBrand> {
         val normalizedCollection = normalizeCollectionCode(collectionCode)
-        return when {
-            normalizedCollection != null ->
-                cardRepository.findDistinctBrandsByFilter(manufacturerId, normalizedCollection)
-            manufacturerId != null ->
-                cardRepository.findDistinctBrandsByManufacturerId(manufacturerId)
-            else ->
-                cardBrandRepository.findAllByOrderByNameAsc()
+        return if (manufacturerId != null || normalizedCollection != null) {
+            cardRepository.findDistinctBrandsByFilter(manufacturerId, normalizedCollection)
+        } else {
+            cardBrandRepository.findAllByOrderByNameAsc()
         }
     }
 
-    @Cacheable("themes")
+    @Cacheable("themes", key = "{#manufacturerId, #brandId, #root.target.normalizeCollectionCode(#collectionCode)}")
     fun getAllThemes(
         manufacturerId: Long? = null,
         brandId: Long? = null,
         collectionCode: String? = null
     ): List<CardTheme> {
         val normalizedCollection = normalizeCollectionCode(collectionCode)
-        return when {
-            normalizedCollection != null ->
-                cardRepository.findDistinctThemesByFilter(manufacturerId, brandId, normalizedCollection)
-            manufacturerId != null || brandId != null ->
-                cardRepository.findDistinctThemesByManufacturerIdAndBrandId(manufacturerId, brandId)
-            else ->
-                cardThemeRepository.findAllByOrderByNameAsc()
+        return if (manufacturerId != null || brandId != null || normalizedCollection != null) {
+            cardRepository.findDistinctThemesByFilter(manufacturerId, brandId, normalizedCollection)
+        } else {
+            cardThemeRepository.findAllByOrderByNameAsc()
         }
     }
 
     @Cacheable("sports")
     fun getAllSports(): List<Sport> {
-        return sportRepository.findAll()
+        return sportRepository.findAllByOrderByNameAsc()
     }
 
     @Cacheable("seasons")
@@ -66,7 +60,7 @@ class ReferenceDataService(
         return seasonRepository.findAllByOrderByNameAsc()
     }
 
-    @Cacheable("variants")
+    @Cacheable("variants", key = "{#manufacturerId, #brandId, #themeId, #root.target.normalizeCollectionCode(#collectionCode)}")
     fun getAllVariants(
         manufacturerId: Long? = null,
         brandId: Long? = null,
@@ -74,26 +68,23 @@ class ReferenceDataService(
         collectionCode: String? = null
     ): List<Variant> {
         val normalizedCollection = normalizeCollectionCode(collectionCode)
-        return when {
-            normalizedCollection != null ->
-                cardRepository.findDistinctVariantsByFilterAndCollection(manufacturerId, brandId, themeId, normalizedCollection)
-            manufacturerId != null || brandId != null || themeId != null ->
-                cardRepository.findDistinctVariantsByFilter(manufacturerId, brandId, themeId)
-            else ->
-                variantRepository.findAll()
+        return if (manufacturerId != null || brandId != null || themeId != null || normalizedCollection != null) {
+            cardRepository.findDistinctVariantsByFilter(manufacturerId, brandId, themeId, normalizedCollection)
+        } else {
+            variantRepository.findAllByOrderByNameAsc()
         }
     }
 
-    private fun normalizeCollectionCode(collectionCode: String?): String? =
+    fun normalizeCollectionCode(collectionCode: String?): String? =
         collectionCode?.trim()?.takeIf { it.isNotEmpty() && !it.equals("ALL", ignoreCase = true) }?.uppercase()
 
     @Cacheable("teams")
     fun getAllTeams(): List<Team> {
-        return teamRepository.findAll()
+        return teamRepository.findAllByOrderByNameAsc()
     }
 
     @Cacheable("manufacturers")
     fun getAllCardManufacturers(): List<CardManufacturer> {
-        return cardManufacturerRepository.findAll()
+        return cardManufacturerRepository.findAllByOrderByNameAsc()
     }
 }

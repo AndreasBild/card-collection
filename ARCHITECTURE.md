@@ -17,7 +17,7 @@ graph TD
         DB <-->|Hibernate 7 / Spring Data JPA| REPO[Repository & JPA Layer]
         REPO <-->|EXISTS Specifications & To-One Fetch| SRV[CardService, CardMutationService, ReferenceDataService & CardExportService]
         CACHE[(Caffeine Multi-Tier Cache)] <-->|TTLs 30m - 24h| SRV
-        CLI[CLI Runners: SecondaryCollectionImportRunner & CollectionExportRunner] --> SRV
+        CLI[CLI Runner: CollectionExportRunner] --> SRV
         DETECTOR[DatabaseChangeDetectorService] -->|30s Polling Signature - 12 Tables| DB
         DETECTOR -->|Publish DatabaseChangedEvent| BUS[Spring ApplicationEventPublisher]
         BUS -->|DatabaseChangedEvent| LISTENER[DatabaseChangeEventListener]

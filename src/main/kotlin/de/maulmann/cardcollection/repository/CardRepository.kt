@@ -93,49 +93,6 @@ interface CardRepository : JpaRepository<Card, Long>, JpaSpecificationExecutor<C
             SELECT 1 FROM Card c
             WHERE c.brand = b
               AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
-        )
-        ORDER BY b.name ASC
-    """)
-    fun findDistinctBrandsByManufacturerId(@Param("manufacturerId") manufacturerId: Long?): List<CardBrand>
-
-    @org.springframework.data.jpa.repository.Query("""
-        SELECT t FROM CardTheme t
-        WHERE EXISTS (
-            SELECT 1 FROM Card c
-            WHERE c.theme = t
-              AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
-              AND (:brandId IS NULL OR c.brand.id = :brandId)
-        )
-        ORDER BY t.name ASC
-    """)
-    fun findDistinctThemesByManufacturerIdAndBrandId(
-        @Param("manufacturerId") manufacturerId: Long?,
-        @Param("brandId") brandId: Long?
-    ): List<CardTheme>
-
-    @org.springframework.data.jpa.repository.Query("""
-        SELECT v FROM Variant v
-        WHERE EXISTS (
-            SELECT 1 FROM Card c
-            WHERE c.variant = v
-              AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
-              AND (:brandId IS NULL OR c.brand.id = :brandId)
-              AND (:themeId IS NULL OR c.theme.id = :themeId)
-        )
-        ORDER BY v.name ASC
-    """)
-    fun findDistinctVariantsByFilter(
-        @Param("manufacturerId") manufacturerId: Long?,
-        @Param("brandId") brandId: Long?,
-        @Param("themeId") themeId: Long?
-    ): List<Variant>
-
-    @org.springframework.data.jpa.repository.Query("""
-        SELECT b FROM CardBrand b
-        WHERE EXISTS (
-            SELECT 1 FROM Card c
-            WHERE c.brand = b
-              AND (:manufacturerId IS NULL OR c.manufacturer.id = :manufacturerId)
               AND (:collectionCode IS NULL OR c.collection.code = :collectionCode)
         )
         ORDER BY b.name ASC
@@ -174,7 +131,7 @@ interface CardRepository : JpaRepository<Card, Long>, JpaSpecificationExecutor<C
         )
         ORDER BY v.name ASC
     """)
-    fun findDistinctVariantsByFilterAndCollection(
+    fun findDistinctVariantsByFilter(
         @Param("manufacturerId") manufacturerId: Long?,
         @Param("brandId") brandId: Long?,
         @Param("themeId") themeId: Long?,
